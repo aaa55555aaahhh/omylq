@@ -29584,6 +29584,22 @@ window.__stockMarket.uiPool=function(id){var r=poolInvest(id,uiVal(id,"smPo_"));
   }
   window.migrateUnifiedFeatureState=migrate;
   function mount(){
+    /* 独立顶层入口：不依赖 pMap/phoneGrid，也不受旧版地图 display 控制 */
+    if(!q('alwaysVisibleSystems')){
+      var bar=document.createElement('div'); bar.id='alwaysVisibleSystems';
+      bar.style.cssText='position:fixed;right:12px;top:58px;z-index:2147483647;display:flex;gap:6px;pointer-events:auto;';
+      bar.innerHTML='<button type="button" id="alwaysHofBtn" style="background:#8a6a16;color:#fff;border:0;border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 2px 8px #0005">🏛 名人堂</button><button type="button" id="alwaysStockBtn" style="background:#0f2a4a;color:#fff;border:0;border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 2px 8px #0005">📈 股票</button>';
+      document.body.appendChild(bar);
+      q('alwaysHofBtn').onclick=function(){
+        var h=q('mapHOF'); if(!h){h=document.createElement('div');h.id='mapHOF';h.className='card';h.style.cssText='position:fixed;inset:100px 12px 12px;z-index:2147483646;overflow:auto;background:#fefcf5;padding:14px;display:block';h.innerHTML='<h3>🏛 名人堂</h3><div id="hofBody"></div>';document.body.appendChild(h)}
+        h.style.display='block'; if(window.__hallOfFame&&typeof window.__hallOfFame.render==='function')try{window.__hallOfFame.render()}catch(e){console.error(e)}
+      };
+      q('alwaysStockBtn').onclick=function(){
+        var box=q('boxStockMarket'); if(!box&&window.__stockMarket&&typeof window.__stockMarket.ensureUI==='function')try{window.__stockMarket.ensureUI();box=q('boxStockMarket')}catch(e){console.error(e)}
+        if(box){box.style.cssText+=';position:fixed;inset:100px 12px 12px;z-index:2147483646;overflow:auto;display:block;background:#f7f9fc';if(window.__stockMarket&&__stockMarket.render)__stockMarket.render()}
+        else alert('股票系统尚未初始化，请先进入游戏。');
+      };
+    }
     // Company and fashion actions are rendered inside their native pages/cards.
     // Do not add detached control-center buttons that duplicate those entries.
     migrate();

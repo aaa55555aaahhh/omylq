@@ -30581,6 +30581,36 @@ window.__stockMarket.uiPool=function(id){var r=poolInvest(id,uiVal(id,"smPo_"));
   captureNative();refresh();setTimeout(menuSetting,1800);
 })();
 </script>
+<!-- 最终显示修复：必须放在所有旧版 showMap/启动补丁之后 -->
+<script>
+(function(){
+  function q(id){return document.getElementById(id)}
+  function mount(){
+    var map=q('pMap');
+    if(map && !q('btnMapHOF')){
+      var b=document.createElement('button'); b.id='btnMapHOF'; b.className='sec'; b.type='button'; b.textContent='🏛 名人堂';
+      b.onclick=function(){
+        var all=['mapStudio','mapLabel','mapHome','mapShows','mapAwards','mapMV','mapFashion','mapTV','mapTour','mapTrain','mapCafe','mapHOF'];
+        all.forEach(function(id){var e=q(id);if(e)e.style.display='none'});
+        var h=q('mapHOF'); if(h){h.style.display='block'; if(window.__hallOfFame&&__hallOfFame.render)__hallOfFame.render();}
+      };
+      (map.querySelector('.card')||map).appendChild(b);
+    }
+    if(map && !q('mapHOF')){
+      var h=document.createElement('div'); h.id='mapHOF'; h.className='card'; h.style.cssText='display:none;margin-top:15px;background:#fefcf5';
+      h.innerHTML='<h3 class="tg">🏛 名人堂</h3><div id="hofBody" style="margin-top:10px"></div>'; map.appendChild(h);
+    }
+    var grid=q('phoneGrid');
+    if(grid && !q('appStock')){
+      var s=document.createElement('div'); s.id='appStock'; s.className='app-icon'; s.style.cssText='background:#0f2a4a;color:#fff'; s.innerHTML='<div class="picon">📈</div>股票';
+      s.onclick=function(){if(window.__phoneStock&&__phoneStock.open)__phoneStock.open();else if(window.__stockMarket&&__stockMarket.ensureUI){__stockMarket.ensureUI();alert('请从唱片公司进入股票面板。')}}; grid.appendChild(s);
+    }
+    if(window.__stockMarket&&__stockMarket.ensureUI)try{__stockMarket.ensureUI()}catch(e){console.error('stock UI mount',e)}
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount); else mount();
+  setTimeout(mount,300); setTimeout(mount,1200); setInterval(mount,2500);
+})();
+</script>
 </html>
 
 

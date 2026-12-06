@@ -3469,9 +3469,8 @@ var PET_IMAGE_DATA=BUNDLED_VISUAL_ASSETS;
   </div>
 
   <!-- ================= 娱乐圈地图 ================= -->
-  <div id="pMap" class="tab-page">
-    <div class="card">
-      <h2 class="tg" style="margin-bottom:10px;">🌍 娱乐圈地图</h2>
+  <div id="pMap" class="tab-page"><div class="card">
+       <h2 class="tg" style="margin-bottom:10px;">🌍 娱乐圈地图</h2>
       <button class="sec" onclick="showMap('mapStudio')">🎙 录音室</button>
       <button class="sec" onclick="showMap('mapMV')">🎬 MV片场</button>
       <button class="sec" onclick="showMap('mapTV')">📺 电视台打单</button>
@@ -3479,7 +3478,9 @@ var PET_IMAGE_DATA=BUNDLED_VISUAL_ASSETS;
       <button class="sec" onclick="showMap('mapFashion')">✨ 四大时尚周</button>
       <button class="sec" id="btnMapCompany" onclick="showMap('mapLabel')">🏢 唱片公司</button>
       <button class="sec" onclick="showMap('mapShows')">🏟️ 巅峰舞台</button>
-      <button class="sec" onclick="showMap('mapAwards')">🏆 奖项殿堂</button>
+       <button class="sec" onclick="showMap('mapAwards')">🏆 奖项殿堂</button>
+       <button class="sec" id="btnMapHOF" onclick="showMap('mapHOF')">🏛 名人堂</button>
+       <button class="sec" id="btnMapStockStatic" onclick="showMap('mapLabel');setTimeout(function(){if(window.__stockMarket&&window.__stockMarket.ensureUI){window.__stockMarket.ensureUI();window.__stockMarket.render();}},0)">📈 股票系统</button>
       <button class="sec" onclick="showMap('mapHome')">🏠 我的家</button>
       
       <!-- 地图子内容区 -->
@@ -3560,7 +3561,9 @@ var PET_IMAGE_DATA=BUNDLED_VISUAL_ASSETS;
         <h3 class="tg">🏟️ 巅峰舞台</h3><div id="listShows" style="margin-top:10px;"></div>
       </div>
       
-      <!-- 全新设计的动态大奖系统 -->
+       <div id="mapHOF" class="card" style="display:none;margin-top:15px;background:#fefcf5;"><h3 class="tg">🏛 名人堂</h3><div id="hofBody" style="margin-top:10px;"></div></div>
+
+       <!-- 全新设计的动态大奖系统 -->
       <div id="mapAwards" class="card" style="display:none;margin-top:15px;background:#fefcf5;">
           <h3 class="tg" style="margin-bottom:10px;">🏆 奖项殿堂</h3>
           <p id="txtAwardStatus" style="font-size:12px;color:#888;margin-bottom:10px;">每年 9月上报，11月提名，次年 2月颁奖典礼</p>
@@ -3734,7 +3737,7 @@ var PET_IMAGE_DATA=BUNDLED_VISUAL_ASSETS;
   <div id="pPhone" class="tab-page">
     <div class="card">
         <h2 class="tg" style="margin-bottom:15px;">📱 手机桌面</h2>
-                <div class="phone-grid" id="phoneGrid">
+                <div class="phone-grid" id="phoneGrid"><div class="app-icon" id="appStock" style="background:#0f2a4a;color:#fff" onclick="if(window.__phoneStock&&window.__phoneStock.open){window.__phoneStock.open()}else{showMap('mapLabel')}" ><div class="picon">📈</div>股票</div>
             <!-- 这里原本由 JS 动态生成，为了防丢失直接硬编码在 HTML 中 -->
             <div class="app-icon" style="background:#25d366" onclick="openApp('V')"><div class="picon">💬</div>V</div>
             <div class="app-icon" style="background:#4b6cb7" onclick="openApp('Mail')"><div class="picon">📧</div>邮箱</div>
@@ -29584,22 +29587,6 @@ window.__stockMarket.uiPool=function(id){var r=poolInvest(id,uiVal(id,"smPo_"));
   }
   window.migrateUnifiedFeatureState=migrate;
   function mount(){
-    /* 独立顶层入口：不依赖 pMap/phoneGrid，也不受旧版地图 display 控制 */
-    if(!q('alwaysVisibleSystems')){
-      var bar=document.createElement('div'); bar.id='alwaysVisibleSystems';
-      bar.style.cssText='position:fixed;right:12px;top:58px;z-index:2147483647;display:flex;gap:6px;pointer-events:auto;';
-      bar.innerHTML='<button type="button" id="alwaysHofBtn" style="background:#8a6a16;color:#fff;border:0;border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 2px 8px #0005">🏛 名人堂</button><button type="button" id="alwaysStockBtn" style="background:#0f2a4a;color:#fff;border:0;border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 2px 8px #0005">📈 股票</button>';
-      document.body.appendChild(bar);
-      q('alwaysHofBtn').onclick=function(){
-        var h=q('mapHOF'); if(!h){h=document.createElement('div');h.id='mapHOF';h.className='card';h.style.cssText='position:fixed;inset:100px 12px 12px;z-index:2147483646;overflow:auto;background:#fefcf5;padding:14px;display:block';h.innerHTML='<h3>🏛 名人堂</h3><div id="hofBody"></div>';document.body.appendChild(h)}
-        h.style.display='block'; if(window.__hallOfFame&&typeof window.__hallOfFame.render==='function')try{window.__hallOfFame.render()}catch(e){console.error(e)}
-      };
-      q('alwaysStockBtn').onclick=function(){
-        var box=q('boxStockMarket'); if(!box&&window.__stockMarket&&typeof window.__stockMarket.ensureUI==='function')try{window.__stockMarket.ensureUI();box=q('boxStockMarket')}catch(e){console.error(e)}
-        if(box){box.style.cssText+=';position:fixed;inset:100px 12px 12px;z-index:2147483646;overflow:auto;display:block;background:#f7f9fc';if(window.__stockMarket&&__stockMarket.render)__stockMarket.render()}
-        else alert('股票系统尚未初始化，请先进入游戏。');
-      };
-    }
     // Company and fashion actions are rendered inside their native pages/cards.
     // Do not add detached control-center buttons that duplicate those entries.
     migrate();
@@ -30597,41 +30584,5 @@ window.__stockMarket.uiPool=function(id){var r=poolInvest(id,uiVal(id,"smPo_"));
   captureNative();refresh();setTimeout(menuSetting,1800);
 })();
 </script>
-<!-- 最终显示修复：必须放在所有旧版 showMap/启动补丁之后 -->
-<script>
-(function(){
-  function q(id){return document.getElementById(id)}
-  function mount(){
-    var map=q('pMap');
-    if(map && !q('btnMapHOF')){
-      var b=document.createElement('button'); b.id='btnMapHOF'; b.className='sec'; b.type='button'; b.textContent='🏛 名人堂';
-      b.onclick=function(){
-        var all=['mapStudio','mapLabel','mapHome','mapShows','mapAwards','mapMV','mapFashion','mapTV','mapTour','mapTrain','mapCafe','mapHOF'];
-        all.forEach(function(id){var e=q(id);if(e)e.style.display='none'});
-        var h=q('mapHOF'); if(h){h.style.display='block'; if(window.__hallOfFame&&__hallOfFame.render)__hallOfFame.render();}
-      };
-      (map.querySelector('.card')||map).appendChild(b);
-    }
-    if(map && !q('mapHOF')){
-      var h=document.createElement('div'); h.id='mapHOF'; h.className='card'; h.style.cssText='display:none;margin-top:15px;background:#fefcf5';
-      h.innerHTML='<h3 class="tg">🏛 名人堂</h3><div id="hofBody" style="margin-top:10px"></div>'; map.appendChild(h);
-    }
-    var grid=q('phoneGrid');
-    if(grid && !q('appStock')){
-      var s=document.createElement('div'); s.id='appStock'; s.className='app-icon'; s.style.cssText='background:#0f2a4a;color:#fff'; s.innerHTML='<div class="picon">📈</div>股票';
-      s.onclick=function(){if(window.__phoneStock&&__phoneStock.open)__phoneStock.open();else if(window.__stockMarket&&__stockMarket.ensureUI){__stockMarket.ensureUI();alert('请从唱片公司进入股票面板。')}}; grid.appendChild(s);
-    }
-    if(window.__stockMarket&&__stockMarket.ensureUI)try{__stockMarket.ensureUI()}catch(e){console.error('stock UI mount',e)}
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount); else mount();
-  setTimeout(mount,300); setTimeout(mount,1200); setInterval(mount,2500);
-})();
-</script>
 </html>
-
-
-
-
-
-
 

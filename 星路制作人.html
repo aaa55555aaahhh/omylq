@@ -26907,6 +26907,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid color-mix(in srgb,var(
 (function(){
 "use strict";
 if(window.__hallOfFameInstalled)return;window.__hallOfFameInstalled=true;
+/* 年份兜底：游戏本体没有 NOWYEAR()，本层自带（只做加法，不动本体） */
+function NOWYEAR(){var t=(typeof time!=='undefined'&&time)?time:(window.time||{});var y=Number(t&&t.y);if(isFinite(y)&&y>1900)return y;var a=window.ad&&Number(window.ad.y);if(isFinite(a)&&a>1900)return a;return 2026;}
 
 /* ---------------- 0. 基础工具 ---------------- */
 function A(x){if(Array.isArray(x))return x;if(x&&typeof x.length==="number"){try{return Array.prototype.slice.call(x);}catch(e){}}return [];}
@@ -28768,10 +28770,10 @@ window.__stockMarket.uiPool=function(id){var r=poolInvest(id,uiVal(id,"smPo_"));
     var div=document.createElement('div');
     div.className='app-icon'; div.id=ICON_ID;
     div.style.background='#0f2a4a'; div.style.color='#fff';
-    div.title='股票软件';
+    div.title='股票软件 · 2026-12-06 构建';
     div.innerHTML='<div class="picon">📈</div>股票';
     div.onclick=function(){openAppStock();};
-    grid.appendChild(div);
+    if(grid.children.length>=4)grid.insertBefore(div,grid.children[4]);else grid.appendChild(div);
     return true;
   }
 

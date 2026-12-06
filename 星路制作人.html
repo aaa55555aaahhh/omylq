@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -3373,6 +3373,11 @@ var PET_IMAGE_DATA=BUNDLED_VISUAL_ASSETS;
   </div>
 </div>
 <div id="gameMain" class="page">
+  <!-- 常驻系统入口：放在 gameMain 层，读档后无需先进入地图/手机分页。 -->
+  <div id="systemsDock" aria-label="系统入口" style="position:fixed;left:50%;transform:translateX(-50%);bottom:68px;width:min(480px,calc(100% - 24px));display:flex;justify-content:flex-end;gap:8px;z-index:98;pointer-events:none;">
+    <button type="button" class="sec" style="width:auto;margin:0;padding:9px 12px;box-shadow:0 2px 8px rgba(0,0,0,.18);pointer-events:auto;" onclick="(function(){var a=document.querySelectorAll('.nav-btn'),b=null,i;for(i=0;i<a.length;i++){if((a[i].getAttribute('onclick')||'').indexOf('pMap')>=0){b=a[i];break;}}if(b&&typeof switchMainTab==='function')switchMainTab(b,'pMap');setTimeout(function(){if(typeof showMap==='function')showMap('mapHOF');},0);})()">🏛 名人堂</button>
+    <button type="button" class="sec" style="width:auto;margin:0;padding:9px 12px;background:#dbeafe;box-shadow:0 2px 8px rgba(0,0,0,.18);pointer-events:auto;" onclick="(function(){var a=document.querySelectorAll('.nav-btn'),b=null,i;for(i=0;i<a.length;i++){if((a[i].getAttribute('onclick')||'').indexOf('pPhone')>=0){b=a[i];break;}}if(b&&typeof switchMainTab==='function')switchMainTab(b,'pPhone');setTimeout(function(){if(window.__phoneStock&&typeof window.__phoneStock.open==='function')window.__phoneStock.open();},40);})()">📈 股票系统</button>
+  </div>
   <!-- ================= 属性面板 ================= -->
   <div id="pAttr" class="tab-page active">
     <div class="card">
@@ -3480,7 +3485,7 @@ var PET_IMAGE_DATA=BUNDLED_VISUAL_ASSETS;
       <button class="sec" onclick="showMap('mapShows')">🏟️ 巅峰舞台</button>
        <button class="sec" onclick="showMap('mapAwards')">🏆 奖项殿堂</button>
        <button class="sec" id="btnMapHOF" onclick="showMap('mapHOF')">🏛 名人堂</button>
-       <button class="sec" id="btnMapStockStatic" onclick="showMap('mapLabel');setTimeout(function(){if(window.__stockMarket&&window.__stockMarket.ensureUI){window.__stockMarket.ensureUI();window.__stockMarket.render();}},0)">📈 股票系统</button>
+
       <button class="sec" onclick="showMap('mapHome')">🏠 我的家</button>
       
       <!-- 地图子内容区 -->
@@ -3737,7 +3742,7 @@ var PET_IMAGE_DATA=BUNDLED_VISUAL_ASSETS;
   <div id="pPhone" class="tab-page">
     <div class="card">
         <h2 class="tg" style="margin-bottom:15px;">📱 手机桌面</h2>
-                <div class="phone-grid" id="phoneGrid"><div class="app-icon" id="appStock" style="background:#0f2a4a;color:#fff" onclick="if(window.__phoneStock&&window.__phoneStock.open){window.__phoneStock.open()}else{showMap('mapLabel')}" ><div class="picon">📈</div>股票</div>
+                <div class="phone-grid" id="phoneGrid"><div class="app-icon" id="appStock" style="background:#0f2a4a;color:#fff" onclick="(function(){var a=document.querySelectorAll('.nav-btn'),b=null,i;for(i=0;i<a.length;i++){if((a[i].getAttribute('onclick')||'').indexOf('pPhone')>=0){b=a[i];break;}}if(b&&typeof switchMainTab==='function')switchMainTab(b,'pPhone');if(window.__phoneStock&&window.__phoneStock.open){setTimeout(function(){window.__phoneStock.open();},40);}else if(typeof showMap==='function'){showMap('mapLabel');}})()"><div class="picon">📈</div>股票</div>
             <!-- 这里原本由 JS 动态生成，为了防丢失直接硬编码在 HTML 中 -->
             <div class="app-icon" style="background:#25d366" onclick="openApp('V')"><div class="picon">💬</div>V</div>
             <div class="app-icon" style="background:#4b6cb7" onclick="openApp('Mail')"><div class="picon">📧</div>邮箱</div>
@@ -27581,7 +27586,7 @@ function ensureMapEntry(){
         if(id==="mapHOF"){
           var list=["mapStudio","mapLabel","mapHome","mapShows","mapAwards","mapMV","mapFashion","mapTV","mapTour","mapCafe","mapTrain"];
           for(var i=0;i<list.length;i++){var el=document.getElementById(list[i]);if(el)el.style.display="none";}
-          if(own){own.style.display="block";renderHOF();}
+          if(own){own.style.display="block";own.style.scrollMarginTop="60px";renderHOF();setTimeout(function(){try{own.scrollIntoView({block:"start"});}catch(e){try{own.scrollIntoView();}catch(ignore){}}},0);}
           return;
         }
         if(own)own.style.display="none";

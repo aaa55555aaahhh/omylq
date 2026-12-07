@@ -453,7 +453,7 @@
       <button class="sec" id="btnMapCompany" onclick="showMap('mapLabel')">🏢 唱片公司</button>
       <button class="sec" onclick="showMap('mapShows')">🏟️ 巅峰舞台</button>
        <button class="sec" onclick="showMap('mapAwards')">🏆 奖项殿堂</button>
-      <button class="sec" id="btnMapHOF" type="button" onclick="showMap('mapHOF')">🏛 名人堂</button>
+       <button class="sec" id="btnMapHOF" onclick="showMap('mapHOF')">🏛 名人堂</button>
 
       <button class="sec" onclick="showMap('mapHome')">🏠 我的家</button>
       
@@ -711,7 +711,7 @@
   <div id="pPhone" class="tab-page">
     <div class="card">
         <h2 class="tg" style="margin-bottom:15px;">📱 手机桌面</h2>
-                <div class="phone-grid" id="phoneGrid"><div class="app-icon" id="appStock" style="background:#173b68;color:#fff" onclick="window.__phoneStock&amp;&amp;window.__phoneStock.open&amp;&amp;window.__phoneStock.open()"><div class="picon">📈</div>股票</div>
+                <div class="phone-grid" id="phoneGrid"><div class="app-icon" id="appStock" style="background:#0f2a4a;color:#fff" onclick="(function(){var a=document.querySelectorAll('.nav-btn'),b=null,i;for(i=0;i<a.length;i++){if((a[i].getAttribute('onclick')||'').indexOf('pPhone')>=0){b=a[i];break;}}if(b&&typeof switchMainTab==='function')switchMainTab(b,'pPhone');if(window.__phoneStock&&window.__phoneStock.open){setTimeout(function(){window.__phoneStock.open();},40);}else if(typeof showMap==='function'){showMap('mapLabel');}})()"><div class="picon">📈</div>股票</div>
             <!-- 这里原本由 JS 动态生成，为了防丢失直接硬编码在 HTML 中 -->
             <div class="app-icon" style="background:#25d366" onclick="openApp('V')"><div class="picon">💬</div>V</div>
             <div class="app-icon" style="background:#4b6cb7" onclick="openApp('Mail')"><div class="picon">📧</div>邮箱</div>

@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>星路制作人 - 真实乐坛重制版</title>
+<meta name="description" content="《星路制作人 - 真实乐坛重制版》名人堂版：娱乐圈地图新增名人堂入口，含摇滚 / 创作人 / 乡村 / 蓝调 / 格莱美 / 爵士六馆，以及表演者、非表演者、早期影响者、音乐卓越奖、轮换类别、录音经典、伴奏乐手等分类，每类对应不同生涯路径，进入条件逐条可在游戏内核对。">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles/01-game.css">
+<script src="src/phone/custom-platforms.js"></script>
+<script src="src/bootstrap/deferred-music-ui.js"></script>
+<link rel="stylesheet" href="styles/02-game.css">
+<script src="src/assets/embedded-visuals.js"></script>
+<style id="generatedRasterThemeAssets">
+/* Generated raster material integration. These overlays preserve the DIY palette underneath. */
+[data-ui-style="millennium"] body::before {
+  background-image:var(--asset-millennium) !important;
+  background-size:260% !important;
+  background-position:12% 5% !important;
+  border:0 !important;
+  outline:0 !important;
+  clip-path:polygon(8% 3%,96% 0,100% 85%,73% 100%,4% 91%,0 25%) !important;
+  filter:saturate(1.15) contrast(1.04) !important;
+}
+[data-ui-style="millennium"] .top-bar::after,
+[data-ui-style="millennium"] .modal-box::before {
+  background-image:var(--asset-millennium) !important;
+  background-size:310% !important;
+  background-position:78% 8% !important;
+}
+[data-ui-style="european-vintage"] body::before {
+  background-image:var(--asset-european) !important;
+  background-size:255% !important;
+  background-position:0 0 !important;
+  width:150px !important;
+  height:150px !important;
+  border:0 !important;
+  outline:0 !important;
+  box-shadow:none !important;
+  mix-blend-mode:multiply;
+}
+[data-ui-style="european-vintage"] .card,
+[data-ui-style="european-vintage"] .modal-box {
+  background-image:var(--asset-european) !important;
+  background-repeat:no-repeat !important;
+  background-size:245px !important;
+  background-position:right -172px bottom -172px !important;
+}
+[data-ui-style="computer-2010s"] body {
+  background:#eef7ff !important;
+  background-image:var(--asset-computer) !important;
+  background-repeat:no-repeat !important;
+  background-attachment:fixed !important;
+  background-size:420px !important;
+  background-position:right -215px bottom -145px !important;
+}
+[data-ui-style="computer-2010s"] .top-bar { background:#0753a6 !important;color:#fff !important;border-bottom:4px solid #fff !important;backdrop-filter:none !important; }
+[data-ui-style="computer-2010s"] .card,[data-ui-style="computer-2010s"] .modal-box { background:#fff !important;border:2px solid #0753a6 !important;backdrop-filter:none !important; }
+[data-ui-style="computer-2010s"] button { background:#0753a6 !important;color:#fff !important;border:2px solid #fff !important;outline:1px solid #0753a6 !important;box-shadow:none !important; }
+[data-ui-style="computer-2010s"] button.sec { background:#fff !important;color:#0753a6 !important; }
+[data-ui-style="computer-2010s"] button[onclick*="close" i],[data-ui-style="computer-2010s"] button[onclick*="exit" i] { background:#f21818 !important;color:#fff !important;outline-color:#f21818 !important; }
+
+/* 20s reconstructed millennium: the tactile 00s vocabulary, re-edited with cleaner modern spacing. */
+[data-ui-style="deconstructed-2020s"] body {
+  background-color:color-mix(in srgb,#fff 92%,var(--ui-secondary)) !important;
+  background-image:
+    linear-gradient(112deg,transparent 0 67%,color-mix(in srgb,var(--ui-accent) 28%,transparent) 67% 73%,transparent 73%),
+    linear-gradient(8deg,transparent 0 88%,color-mix(in srgb,var(--ui-primary) 20%,transparent) 88%) !important;
+}
+[data-ui-style="deconstructed-2020s"] body::before {
+  content:"" !important;
+  position:fixed !important;
+  right:10px !important;
+  bottom:18px !important;
+  z-index:34 !important;
+  width:156px !important;
+  height:196px !important;
+  background-image:var(--asset-millennium) !important;
+  background-size:285% !important;
+  background-position:12% 4% !important;
+  clip-path:polygon(4% 5%,92% 0,100% 83%,78% 100%,0 92%) !important;
+  box-shadow:12px 12px 0 color-mix(in srgb,var(--ui-accent) 78%,#fff) !important;
+  filter:saturate(1.08) contrast(1.06) !important;
+  pointer-events:none !important;
+}
+[data-ui-style="deconstructed-2020s"] .card {
+  border:1px solid color-mix(in srgb,var(--ui-border) 82%,#111) !important;
+  background-color:rgba(255,255,255,.96) !important;
+  background-image:var(--asset-millennium) !important;
+  background-repeat:no-repeat !important;
+  background-size:360px !important;
+  background-position:right -305px top -28px !important;
+  box-shadow:5px 5px 0 color-mix(in srgb,var(--ui-accent) 62%,#fff) !important;
+}
+[data-ui-style="deconstructed-2020s"] .modal-box {
+  border:1px solid color-mix(in srgb,var(--ui-border) 86%,#111) !important;
+  border-top:7px solid var(--ui-accent) !important;
+  background:#fff !important;
+  box-shadow:12px 12px 0 color-mix(in srgb,var(--ui-secondary) 70%,#fff),20px 20px 0 color-mix(in srgb,var(--ui-primary) 24%,transparent) !important;
+}
+[data-ui-style="deconstructed-2020s"] .top-bar {
+  border-bottom-color:var(--ui-accent) !important;
+}
+[data-ui-style="deconstructed-2020s"] button.sec {
+  background:var(--ui-accent) !important;
+  color:var(--ui-text) !important;
+}
+[data-ui-style="deconstructed-2020s"] .app-icon:nth-child(3n+1) { box-shadow:4px 4px 0 color-mix(in srgb,var(--ui-accent) 76%,#fff) !important; }
+[data-ui-style="deconstructed-2020s"] .app-icon:nth-child(3n+2) { box-shadow:4px 4px 0 color-mix(in srgb,var(--ui-secondary) 76%,#fff) !important; }
+[data-ui-style="deconstructed-2020s"] .app-icon:nth-child(3n) { box-shadow:4px 4px 0 color-mix(in srgb,var(--ui-primary) 52%,#fff) !important; }
+
+.pet-art.generated{width:82px;height:78px;display:grid;place-items:center;isolation:isolate;overflow:visible}
+.pet-generated-image,.pet-generated-tint{position:absolute;inset:-3px;width:88px;height:84px;object-fit:contain;object-position:center bottom;pointer-events:none}
+.pet-generated-image{z-index:1;filter:drop-shadow(0 3px 2px rgba(33,25,38,.22))}
+.pet-generated-tint{z-index:2;background:var(--pet-color,#ddd);opacity:.24;mix-blend-mode:color;-webkit-mask-image:var(--pet-image);mask-image:var(--pet-image);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center bottom;mask-position:center bottom}
+.desktop-pet.pixel .pet-generated-image{image-rendering:auto;filter:contrast(1.08) saturate(1.12) drop-shadow(3px 3px 0 color-mix(in srgb,var(--pet-accent) 50%,transparent))}
+.desktop-pet.cream .pet-generated-image{filter:saturate(.92) brightness(1.03) drop-shadow(0 4px 3px rgba(51,35,55,.2))}
+.desktop-pet.fusion .pet-generated-image{filter:saturate(1.12) contrast(1.04) drop-shadow(3px 2px 0 color-mix(in srgb,var(--pet-accent) 48%,transparent))}
+.desktop-pet.shiny .pet-generated-tint{opacity:.4;mix-blend-mode:screen}
+.desktop-pet .pet-art-head,.desktop-pet .pet-art-ear,.desktop-pet .pet-art-tail { background-color:var(--pet-color,#ddd); }
+.desktop-pet.pixel .pet-art-head,.desktop-pet.pixel .pet-art-ear,.desktop-pet.pixel .pet-art-tail {
+  background-image:var(--asset-computer);
+  background-size:330px;
+  background-position:82% 22%;
+  background-blend-mode:soft-light;
+}
+.desktop-pet.cream .pet-art-head,.desktop-pet.cream .pet-art-ear,.desktop-pet.cream .pet-art-tail {
+  background-image:var(--asset-millennium);
+  background-size:310px;
+  background-position:15% 8%;
+  background-blend-mode:soft-light;
+}
+.desktop-pet.fusion .pet-art-head,.desktop-pet.fusion .pet-art-ear,.desktop-pet.fusion .pet-art-tail {
+  background-image:var(--asset-millennium),var(--asset-computer);
+  background-size:310px,330px;
+  background-position:15% 8%,82% 22%;
+  background-blend-mode:soft-light,overlay;
+}
+.desktop-pet.shiny .pet-art-head { background-blend-mode:screen; }
+@media(max-width:560px){
+  [data-ui-style="computer-2010s"] body{background-size:300px !important;background-position:right -180px bottom -120px !important}
+  [data-ui-style="european-vintage"] body::before{display:block !important;width:78px !important;height:78px !important;right:3px !important;bottom:68px !important;opacity:.58}
+  [data-ui-style="deconstructed-2020s"] body::before{display:block !important;width:76px !important;height:96px !important;right:4px !important;bottom:70px !important;opacity:.72}
+  [data-ui-style="deconstructed-2020s"] .modal-box{box-shadow:6px 6px 0 color-mix(in srgb,var(--ui-secondary) 70%,#fff) !important}
+}
+
+/* Full-surface rebuild: each style changes the game shell instead of adding a small sticker. */
+[data-ui-style="millennium"] body{background-color:color-mix(in srgb,var(--ui-secondary) 22%,#fff) !important;background-image:var(--asset-millennium) !important;background-size:620px !important;background-position:right -330px top 38px !important;background-repeat:no-repeat !important;background-attachment:fixed !important}
+[data-ui-style="millennium"] .top-bar{min-height:54px !important;background:rgba(255,255,255,.88) !important;border:3px solid var(--ui-border) !important;box-shadow:7px 7px 0 var(--ui-accent) !important;backdrop-filter:blur(9px)}
+[data-ui-style="millennium"] .card{border:2px solid var(--ui-border) !important;background:rgba(255,255,255,.9) !important;background-image:var(--asset-millennium) !important;background-size:430px !important;background-position:right -370px top -34px !important;background-repeat:no-repeat !important;box-shadow:6px 6px 0 color-mix(in srgb,var(--ui-accent) 68%,#fff),-3px -3px 0 color-mix(in srgb,var(--ui-crystal-1) 54%,#fff) !important}
+[data-ui-style="millennium"] .modal-box{border:3px solid var(--ui-border) !important;background:rgba(255,255,255,.96) !important;box-shadow:12px 12px 0 var(--ui-accent),-8px -8px 0 var(--ui-secondary) !important}
+[data-ui-style="millennium"] .app-icon{transform:rotate(-1deg);border:2px solid #fff !important;outline:2px solid var(--ui-border) !important;box-shadow:5px 5px 0 var(--ui-accent) !important}
+[data-ui-style="millennium"] .app-icon:nth-child(even){transform:rotate(1.5deg)}
+
+[data-ui-style="european-vintage"] body{background:#eee6d5 !important;background-image:var(--asset-european) !important;background-size:760px !important;background-position:center -550px !important;background-repeat:repeat-y !important;background-attachment:fixed !important}
+[data-ui-style="european-vintage"] .top-bar{min-height:55px !important;background:#682b37 !important;border:5px double #d2b46e !important;box-shadow:0 7px 0 rgba(63,38,25,.2) !important}
+[data-ui-style="european-vintage"] .card{border:5px double #9a7b43 !important;background:#fffaf0 !important;background-image:var(--asset-european) !important;background-size:260px !important;background-position:right -188px bottom -188px !important;background-repeat:no-repeat !important;padding:14px !important}
+[data-ui-style="european-vintage"] .modal-box{border:7px double #876c38 !important;background:#fffaf0 !important;box-shadow:0 18px 38px rgba(50,28,18,.3) !important}
+[data-ui-style="european-vintage"] .app-icon{border:4px double #d5b86f !important;background-color:#6b3140 !important;border-radius:2px !important}
+
+[data-ui-style="computer-2010s"] body{background:#fff !important;background-image:linear-gradient(90deg,#0753a6 0 12px,transparent 12px),var(--asset-computer) !important;background-size:auto,520px !important;background-position:left top,right -300px bottom -160px !important;background-repeat:repeat-y,no-repeat !important}
+[data-ui-style="computer-2010s"] .top-bar{min-height:48px !important;background:#0753a6 !important;border:0 !important;border-bottom:6px solid #fff !important;outline:2px solid #0753a6 !important;color:#fff !important;box-shadow:none !important}
+[data-ui-style="computer-2010s"] .card{border:3px solid #0753a6 !important;border-radius:0 !important;background:#fff !important;box-shadow:8px 8px 0 #dcecff !important}
+[data-ui-style="computer-2010s"] .modal-box{border:5px solid #0753a6 !important;border-radius:0 !important;background:#fff !important;box-shadow:14px 14px 0 #9cc9ee !important}
+[data-ui-style="computer-2010s"] .app-icon{border:3px solid #0753a6 !important;border-radius:0 !important;background:#fff !important;color:#0753a6 !important;box-shadow:5px 5px 0 #9cc9ee !important}
+
+[data-ui-style="deconstructed-2020s"] body{background:#fff !important;background-image:linear-gradient(90deg,transparent 0 74%,color-mix(in srgb,var(--ui-secondary) 42%,#fff) 74% 100%) !important}
+[data-ui-style="deconstructed-2020s"] .top-bar{min-height:58px !important;background:#17151d !important;border:0 !important;border-left:12px solid var(--ui-accent) !important;color:#fff !important;box-shadow:none !important}
+[data-ui-style="deconstructed-2020s"] .card{border:1px solid #17151d !important;border-radius:0 !important;background:#fff !important;background-image:var(--asset-millennium) !important;background-size:520px !important;background-position:right -450px center !important;background-repeat:no-repeat !important;box-shadow:10px 10px 0 color-mix(in srgb,var(--ui-accent) 72%,#fff) !important}
+[data-ui-style="deconstructed-2020s"] .modal-box{border:2px solid #17151d !important;border-radius:0 !important;background:#fff !important;box-shadow:18px 18px 0 var(--ui-secondary),26px 26px 0 color-mix(in srgb,var(--ui-primary) 40%,#fff) !important}
+[data-ui-style="deconstructed-2020s"] .app-icon{border:1px solid #17151d !important;border-radius:0 !important;background:#fff !important;box-shadow:7px 7px 0 var(--ui-accent) !important}
+
+.desktop-pet-body{width:94px !important;height:92px !important;border:0 !important;background:transparent !important;box-shadow:none !important;overflow:visible}
+.pet-art.generated{width:96px;height:92px}
+.pet-generated-image,.pet-generated-tint{inset:-8px;width:108px;height:104px}
+.desktop-pet{width:112px;min-height:118px}
+@media(max-width:560px){
+  [data-ui-style="millennium"] body{background-size:390px !important;background-position:right -225px top 62px !important}
+  [data-ui-style="millennium"] .card{box-shadow:4px 4px 0 var(--ui-accent) !important}
+  [data-ui-style="european-vintage"] body{background-size:520px !important;background-position:center -370px !important}
+  [data-ui-style="computer-2010s"] body{background-size:auto,330px !important;background-position:left top,right -210px bottom -90px !important}
+  [data-ui-style="deconstructed-2020s"] body{background-image:linear-gradient(90deg,transparent 0 88%,color-mix(in srgb,var(--ui-secondary) 46%,#fff) 88%) !important}
+  [data-ui-style="deconstructed-2020s"] .card{box-shadow:6px 6px 0 var(--ui-accent) !important}
+}
+
+/* Restrained editorial pass: images are isolated accents, never full-surface wallpaper. */
+[data-ui-style="millennium"] body,[data-ui-style="european-vintage"] body,[data-ui-style="computer-2010s"] body,[data-ui-style="deconstructed-2020s"] body{background-image:none !important}
+[data-ui-style="millennium"] body{background-color:color-mix(in srgb,#fff 88%,var(--ui-secondary)) !important}
+[data-ui-style="millennium"] body::before{display:block !important;width:70px !important;height:70px !important;right:12px !important;bottom:76px !important;background-image:var(--asset-millennium) !important;background-size:330% !important;background-position:8% 5% !important;clip-path:polygon(8% 2%,98% 0,91% 94%,3% 100%) !important;opacity:.9}
+[data-ui-style="millennium"] body::after{display:none !important}
+[data-ui-style="millennium"] .card{background-image:none !important;box-shadow:3px 3px 0 color-mix(in srgb,var(--ui-accent) 48%,#fff) !important}
+[data-ui-style="millennium"] .modal-box::before{width:46px !important;height:46px !important;right:10px !important;top:8px !important;background-image:var(--asset-millennium) !important;background-size:360% !important;background-position:80% 6% !important;opacity:.78}
+
+[data-ui-style="european-vintage"] body{background:#f2ecdf !important}
+[data-ui-style="european-vintage"] body::before{display:block !important;width:82px !important;height:82px !important;right:8px !important;bottom:72px !important;background-image:var(--asset-european) !important;background-size:250% !important;background-position:0 0 !important;opacity:.55;mix-blend-mode:multiply}
+[data-ui-style="european-vintage"] .card{background-image:none !important;border:3px double #9a7b43 !important}
+[data-ui-style="european-vintage"] .modal-box{background-image:none !important}
+
+[data-ui-style="computer-2010s"] body{background:#fff !important;border-left:10px solid #0753a6}
+[data-ui-style="computer-2010s"] body::before{content:"";display:block;position:fixed;right:8px;bottom:74px;width:66px;height:66px;background-image:var(--asset-computer);background-size:520%;background-position:91% 8%;pointer-events:none;z-index:34}
+[data-ui-style="computer-2010s"] .card,[data-ui-style="computer-2010s"] .modal-box{background-image:none !important}
+
+[data-ui-style="deconstructed-2020s"] body{background:linear-gradient(90deg,#fff 0 96%,var(--ui-accent) 96%) !important}
+[data-ui-style="deconstructed-2020s"] body::before{display:block !important;width:68px !important;height:84px !important;right:10px !important;bottom:74px !important;background-image:var(--asset-millennium) !important;background-size:330% !important;background-position:76% 7% !important;clip-path:polygon(7% 2%,100% 8%,91% 100%,0 91%) !important;opacity:.82}
+[data-ui-style="deconstructed-2020s"] .card{background-image:none !important;box-shadow:5px 5px 0 color-mix(in srgb,var(--ui-accent) 66%,#fff) !important}
+
+.pet-generated-image,.pet-generated-tint{inset:0 !important;width:100% !important;height:100% !important;display:block;background-image:var(--pet-image);background-repeat:no-repeat;background-size:800% 100%;background-position:0 0;object-fit:unset}
+.pet-generated-image{z-index:1;filter:drop-shadow(0 3px 2px rgba(33,25,38,.2))}
+.pet-generated-tint{z-index:2;background-color:var(--pet-color,#ddd);background-image:none;opacity:.72;mix-blend-mode:multiply;-webkit-mask-image:var(--pet-image);mask-image:var(--pet-image);-webkit-mask-size:800% 100%;mask-size:800% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:0 0;mask-position:0 0}
+.desktop-pet.pixel .pet-generated-image{image-rendering:pixelated;filter:drop-shadow(3px 3px 0 color-mix(in srgb,var(--pet-accent) 38%,transparent))}
+.pet-state-cycle{animation:pet-sprite-cycle 8s steps(1,end) infinite}
+@keyframes pet-sprite-cycle{0%,11%{background-position:0 0;-webkit-mask-position:0 0;mask-position:0 0}12.5%,23%{background-position:14.286% 0;-webkit-mask-position:14.286% 0;mask-position:14.286% 0}25%,36%{background-position:28.571% 0;-webkit-mask-position:28.571% 0;mask-position:28.571% 0}37.5%,48%{background-position:42.857% 0;-webkit-mask-position:42.857% 0;mask-position:42.857% 0}50%,61%{background-position:57.143% 0;-webkit-mask-position:57.143% 0;mask-position:57.143% 0}62.5%,73%{background-position:71.429% 0;-webkit-mask-position:71.429% 0;mask-position:71.429% 0}75%,86%{background-position:85.714% 0;-webkit-mask-position:85.714% 0;mask-position:85.714% 0}87.5%,100%{background-position:100% 0;-webkit-mask-position:100% 0;mask-position:100% 0}}
+@media(prefers-reduced-motion:reduce){.pet-state-cycle{animation:none}}
+
+/* NO-BLACK DIY RECONSTRUCTED THEME */
+[data-ui-style="deconstructed-2020s"] body{
+  color:var(--ui-text) !important;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--ui-secondary) 16%,#fff) 0 96%,var(--ui-accent) 96%) !important;
+}
+[data-ui-style="deconstructed-2020s"] .top-bar{
+  color:var(--ui-text) !important;
+  background:color-mix(in srgb,var(--ui-primary) 78%,#fff) !important;
+  border:0 !important;
+  border-left:12px solid var(--ui-accent) !important;
+  border-bottom:3px solid var(--ui-border) !important;
+}
+[data-ui-style="deconstructed-2020s"] .card{
+  color:var(--ui-text) !important;
+  background:color-mix(in srgb,var(--ui-secondary) 10%,#fff) !important;
+  border:1px solid var(--ui-border) !important;
+  box-shadow:5px 5px 0 color-mix(in srgb,var(--ui-accent) 68%,#fff) !important;
+}
+[data-ui-style="deconstructed-2020s"] .modal-box{
+  color:var(--ui-text) !important;
+  background:color-mix(in srgb,var(--ui-secondary) 8%,#fff) !important;
+  border:2px solid var(--ui-border) !important;
+  border-top:8px solid var(--ui-primary) !important;
+  box-shadow:12px 12px 0 color-mix(in srgb,var(--ui-secondary) 72%,#fff),20px 20px 0 color-mix(in srgb,var(--ui-accent) 38%,#fff) !important;
+}
+[data-ui-style="deconstructed-2020s"] button{
+  color:var(--ui-text) !important;
+  background:var(--ui-primary) !important;
+  border:2px solid var(--ui-border) !important;
+  box-shadow:3px 3px 0 color-mix(in srgb,var(--ui-border) 58%,#fff) !important;
+}
+[data-ui-style="deconstructed-2020s"] button.sec{background:var(--ui-accent) !important;color:var(--ui-text) !important}
+[data-ui-style="deconstructed-2020s"] input,[data-ui-style="deconstructed-2020s"] select,[data-ui-style="deconstructed-2020s"] textarea{
+  color:var(--ui-text) !important;
+  background:color-mix(in srgb,var(--ui-secondary) 8%,#fff) !important;
+  border:2px solid var(--ui-border) !important;
+}
+[data-ui-style="deconstructed-2020s"] .app-icon{
+  color:var(--ui-text) !important;
+  background:color-mix(in srgb,var(--ui-secondary) 14%,#fff) !important;
+  border:1px solid var(--ui-border) !important;
+  box-shadow:5px 5px 0 var(--ui-accent) !important;
+}
+[data-ui-style="deconstructed-2020s"] .tg,[data-ui-style="deconstructed-2020s"] h2,[data-ui-style="deconstructed-2020s"] h3{color:var(--ui-text) !important}
+/* END NO-BLACK DIY RECONSTRUCTED THEME */
+</style>
+</head>
+<body>
+
+<div class="top-bar" id="topBar" style="display:none;">
+  <div style="display:flex;align-items:center;gap:10px;">
+    <button class="top-btn" style="background:#e0e0e0;" onclick="switchMainTab(this, 'pApi')">⚙️ 系统</button>
+    <div class="top-time"><span id="uiDate">2026年 1月 第1周</span></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <span class="top-energy">⚡ <span id="uiEnergy">100</span></span>
+    <button class="top-btn" onclick="advTimeByFlow()">推演时间</button>
+  </div>
+</div>
+
+<!-- === 1. 专属系统检测器 (只有第一次玩才显示) === -->
+<div id="loginPage" class="page active" style="position:fixed;inset:0;background:#f5f5f7;z-index:9999;display:flex;align-items:center;justify-content:center;">
+  <div class="card" style="text-align:center; padding:30px; box-shadow:0 10px 30px rgba(0,0,0,0.1); width:90%; max-width:350px;">
+    <h2 class="tg" style="font-size:24px;margin-bottom:10px;">星路制作人</h2>
+    <p style="font-size:12px;color:#888;margin-bottom:20px;">系统身份检测装置已开启</p>
+    <input type="password" id="loginPwd" autocomplete="off" placeholder="请输入检测识别码" style="text-align:center;font-size:16px;padding:12px;">
+    <button onclick="checkLoginPwd()" style="padding:12px;font-size:16px;">验证并进入大厅</button>
+    <button id="switchLoginCodeButton" type="button" class="sec" style="padding:10px;font-size:13px;margin-top:8px;display:block;" onclick="switchLoginCode()">切换识别码 / 上传新密码</button>
+    <p style="font-size:11px;color:#aaa;margin-top:10px;">(验证成功后永久免密)</p>
+  </div>
+</div>
+<!-- === 2. 存档与新建大厅 === -->
+<div id="createPage" class="page" style="display:none; padding-top:20px;">
+  <div class="card" style="text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.1);">
+    <h2 class="tg" style="font-size:24px;margin-bottom:20px;">星路制作人</h2>
+    <button type="button" class="sec" style="font-size:12px;padding:7px 10px;margin-bottom:12px;" onclick="switchLoginCode()">切换识别码 / 上传新密码</button>
+    
+    <!-- 新建档案区 -->
+    <div style="background:#fefcf5; padding:15px; border-radius:8px; border:1px solid #d1c290; margin-bottom:20px;">
+        <h3 style="font-size:16px; margin-bottom:10px; color:#c8a440;">✨ 建立全新生涯</h3>
+        <input id="inRealName" placeholder="真实姓名 (必填)" style="text-align:center;">
+        <input id="inStageName" placeholder="艺名 (选填)" style="text-align:center;">
+        <input id="inFanName" placeholder="粉丝群体名称 (选填)" style="text-align:center;">
+        <input id="inGender" placeholder="性别 (完全自定义)" style="text-align:center;">
+        <input id="inAge" type="number" min="0" max="120" placeholder="年龄 (选填，默认 18)" style="text-align:center;">
+        <input id="inNationality" placeholder="国籍 / 地区 (选填)" style="text-align:center;">
+        <label style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;margin-top:6px;"><input id="inFixedAge" type="checkbox" style="width:auto;margin:0;"> 固龄（年龄不会随游戏时间增长）</label>
+        <button id="btnCreate" onclick="startGame()" style="margin-top:10px;padding:12px;">✓ 踏上星路 (开新档)</button>
+    </div>
+
+    <!-- 读取旧档区 -->
+    <div style="background:#f9f9f9; padding:15px; border-radius:8px; border:1px solid #eee;">
+        <h3 style="font-size:16px; margin-bottom:10px; color:#555;">💾 读取已有生涯</h3>
+        <select id="mainMenuSlot" style="font-size:14px; padding:10px; margin-bottom:10px; width:100%;">
+            <option value="1">存档槽位 1</option><option value="2">存档槽位 2</option><option value="3">存档槽位 3</option><option value="4">存档槽位 4</option><option value="5">存档槽位 5</option><option value="6">存档槽位 6</option><option value="7">存档槽位 7</option><option value="8">存档槽位 8</option><option value="9">存档槽位 9</option><option value="10">存档槽位 10</option><option value="11">存档槽位 11</option><option value="12">存档槽位 12</option>
+        </select>
+        <button class="sec" onclick="mainMenuLoad()" style="padding:12px; width:100%; border:1px solid #ccc;">读取存档进入游戏</button>
+    </div>
+  </div>
+</div>
+
+<!-- 下方保留你的 gameMain 原代码... -->
+          
+<!-- === 榜单大厅弹窗 (保留最新迭代的结构：加入专辑榜与日增榜) === -->
+<div class="modal" id="mChart">
+  <div class="modal-box" style="padding-top:40px;">
+    <button class="modal-x" onclick="closeM('mChart')" style="top:10px;">X 关闭</button>
+    <h3 class="tg" id="mChartTitle" style="text-align:center;margin-bottom:15px;">📊 数据榜单</h3>
+    
+    <!-- 榜单类型选择 -->
+    <div class="sub-tab-bar" style="justify-content:center; margin-bottom:5px;">
+        <div class="sub-tab active" id="tabChartTrack" onclick="switchChartType('track')">单曲榜</div>
+        <div class="sub-tab" id="tabChartAlbum" onclick="switchChartType('album')">专辑榜</div>
+        <div class="sub-tab" id="tabChartDaily" onclick="switchChartType('daily')">单曲日增榜</div>
+    </div>
+
+    <!-- 地区选择 -->
+    <div style="display:flex;justify-content:center;gap:10px;margin-bottom:10px;">
+        <button id="btnChartUS" class="sec inline" style="background:#c8a440;color:#000;" onclick="switchChartRegion('US')">🇺🇸 美国</button>
+    </div>
+    
+    <!-- 时间跨度选择 -->
+    <div class="sub-tab-bar" style="justify-content:center;" id="timeSpanBar">
+        <div class="sub-tab active" onclick="switchChartTime('Day')">日榜</div>
+        <div class="sub-tab" onclick="switchChartTime('Week')">周榜</div>
+        <div class="sub-tab" data-chart-decade-tab="1" onclick="switchChartTime('Decade')">20s</div>
+        <div class="sub-tab" onclick="switchChartTime('Year')">年榜</div>
+    </div>
+    
+    <div id="mChartContent" style="max-height:55vh;overflow-y:auto;background:#fcfcfc;padding:5px;border-radius:8px;border:1px solid #eee;">
+        <!-- 榜单数据渲染区域 -->
+    </div>
+  </div>
+</div>
+<div id="gameMain" class="page">
+  <!-- ================= 属性面板 ================= -->
+  <div id="pAttr" class="tab-page active">
+    <div class="card">
+      <div id="boxBasic" style="font-size:13px;line-height:2;margin-bottom:10px;"></div>
+      <div style="display:flex;justify-content:space-between;margin:10px 0;">
+          <b class="tg">⬡ 十维能力</b>
+          <button class="sec inline" onclick="document.getElementById('boxBars').style.display='none';document.getElementById('boxEditAttr').style.display='block';">✏️ 编辑</button>
+      </div>
+      <div id="boxBars"></div>
+      <div id="boxEditAttr" style="display:none;">
+          <div id="boxInputs"></div>
+          <button onclick="saveAttr()">保存</button> 
+          <button class="sec" onclick="document.getElementById('boxEditAttr').style.display='none';document.getElementById('boxBars').style.display='block';">取消</button>
+                    <button class="sec inline" onclick="aKs.forEach(x => { let el = document.getElementById('ie_'+x.k); if(el) el.value = 1000; });" style="margin-bottom:10px;">⚡ 一键拉满 (1000)</button>
+
+      </div>
+      <div class="sub-tab-bar" style="margin-top:15px;">
+          <div class="sub-tab active" onclick="switchSubTab(this, 'tabWorks', 'attrTabs')">发行作品</div>
+          <div class="sub-tab" onclick="switchSubTab(this, 'tabAwards', 'attrTabs')">奖项履历</div>
+      </div>
+      <div id="attrTabs">
+          <div id="tabWorks" class="sub-page active" style="font-size:13px;max-height:250px;overflow-y:auto;">无</div>
+          <div id="tabAwards" class="sub-page" style="font-size:13px;max-height:250px;overflow-y:auto;">无</div>
+      </div>
+    </div>
+  </div>
+          
+
+  <!-- ================= API与系统存档 ================= -->
+  <div id="pApi" class="tab-page">
+        <div class="card">
+      <h2 class="tg" style="margin-bottom:10px;">🧹 数据瘦身 (防爆档清理)</h2>
+      <p style="font-size:12px;color:#888;margin-bottom:10px;">当游戏游玩时间过长，存档过大导致保存失败或结算卡顿时，请清理历史数据。</p>
+      
+      <button onclick="cleanNPCOldSongs()" style="background:#e0e0e0; color:#333;">🗑️ 清理一年前的 NPC 歌曲</button>
+      
+      <div style="display:flex; gap:5px; margin-top:5px;">
+          <button class="sec" onclick="cleanMyOldSongs(false)" style="font-size:12px; padding:10px;">🗑️ 删我的一年前【非主打】</button>
+          <button class="sec" onclick="cleanMyOldSongs(true)" style="font-size:12px; padding:10px;">🗑️ 删我的一年前【主打】</button>
+      </div>
+    </div>
+<div class="card">
+      <h2 class="tg" style="margin-bottom:10px;">⏰ 系统时间管理</h2>
+      <div style="display:flex;gap:5px;align-items:center;margin-bottom:10px;">
+        <input id="sysInY" type="number" placeholder="年" style="margin:0;">
+        <input id="sysInM" type="number" placeholder="月" style="margin:0;" min="1" max="12">
+        <input id="sysInW" type="number" placeholder="周" style="margin:0;" min="1" max="4">
+      </div>
+      <button onclick="setSysTime()">强制修改时间</button>
+      <p id="sysTimeTxt" style="font-size:12px;color:#888;margin-top:5px;text-align:center;"></p>
+    </div>
+
+        <div class="card">
+      <h2 class="tg" style="margin-bottom:10px;">💾 存档管理与修复</h2>
+      <button class="sec" onclick="fixChartData()" style="background:#fff8e8;color:#a67c00;border:1px solid #d1c290;">🔧 强制修正/刷新榜单数据 (遇Bug时点击)</button>
+      <select id="selSaveSlot" style="margin-bottom:5px;"><option value="1">存档槽位 1</option><option value="2">存档槽位 2</option><option value="3">存档槽位 3</option><option value="4">存档槽位 4</option><option value="5">存档槽位 5</option><option value="6">存档槽位 6</option><option value="7">存档槽位 7</option><option value="8">存档槽位 8</option><option value="9">存档槽位 9</option><option value="10">存档槽位 10</option><option value="11">存档槽位 11</option><option value="12">存档槽位 12</option></select>
+      <div style="display:flex;gap:5px;"><button onclick="saveGameImmediate()">保存当前进度</button><button class="sec" onclick="loadGame(0)">读取</button></div>
+      <div style="display:flex;gap:5px;margin-top:5px;"><button class="sec" onclick="exportLocalSave()">导出本地存档</button><button class="sec" onclick="document.getElementById('importLocalSaveInput').click()">导入本地存档</button><input id="importLocalSaveInput" type="file" accept="application/json,.json" style="display:none" onchange="importLocalSave(this)"></div>
+      <button class="red" onclick="exitToMainMenu()">🚪 退出存档 (返回主菜单)</button>
+      <div style="margin-top:15px;border-top:1px solid #eee;padding-top:15px;">
+        <p style="font-size:12px;color:#888;margin-top:5px;">推演流速设定 (右上角按钮生效)：</p>
+<select id="selTimeFlow">
+    <option value="1">1天 (24小时)</option>
+    <option value="7" selected>7天 (1周)</option>
+    <option value="30">30天 (4周=1个月)</option>
+</select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="tg" style="margin-bottom:10px;">🤖 AI 接口设定 (防卡死版)</h2>
+      <label style="font-size:12px;color:#666;">端点(Endpoint):</label>
+      <input id="apiHost" placeholder="如 https://api.openai.com/v1">
+      <input id="apiPath" placeholder="Path (如 /chat/completions)" value="">
+      <input id="apiToken" type="password" placeholder="API Key">
+      <div class="ai-input-group">
+        <input id="apiModel" placeholder="模型名" value="">
+        <button class="sec" onclick="fetchModels()">获取</button>
+      </div>
+      <select id="selModels" style="display:none;"></select>
+      <div style="display:flex;gap:5px;"><button onclick="saveApiConfig()">保存配置</button></div>
+      <button class="sec" id="btnTestApi" onclick="testApi()" style="margin-top:8px;">🔌 测试连接</button>
+      <div id="logApi" class="log" style="display:none;"></div>
+    </div>
+    <div class="card" id="companyDebutCadenceCard">
+      <h2 class="tg" style="margin-bottom:10px;">团体出团频率</h2>
+      <p style="font-size:12px;color:#888;">分别控制其他公司与自建公司的正式出团检查周期；练习生月度评级仍照常进行。</p>
+      <div style="display:grid;grid-template-columns:1fr 90px 90px;gap:6px;align-items:center;font-size:12px;">
+        <span>其他公司</span><input id="companyCadenceOtherValue" type="number" min="1" value="4"><select id="companyCadenceOtherUnit"><option value="year">年</option><option value="month">月</option><option value="week">周</option><option value="day">日</option></select>
+        <span>自建公司</span><input id="companyCadenceOwnedValue" type="number" min="1" value="4"><select id="companyCadenceOwnedUnit"><option value="year">年</option><option value="month">月</option><option value="week">周</option><option value="day">日</option></select>
+      </div>
+      <button class="sec" style="margin-top:8px;" onclick="saveCompanyDebutCadence()">保存出团频率</button>
+    </div>
+  </div>
+
+  <!-- ================= 娱乐圈地图 ================= -->
+  <div id="pMap" class="tab-page"><div class="card">
+       <h2 class="tg" style="margin-bottom:10px;">🌍 娱乐圈地图</h2>
+      <button class="sec" onclick="showMap('mapStudio')">🎙 录音室</button>
+      <button class="sec" onclick="showMap('mapMV')">🎬 MV片场</button>
+      <button class="sec" onclick="showMap('mapTV')">📺 电视台打单</button>
+      <button class="sec" onclick="showMap('mapTour')">✈️ 全球巡演</button>
+      <button class="sec" onclick="showMap('mapFashion')">✨ 四大时尚周</button>
+      <button class="sec" id="btnMapCompany" onclick="showMap('mapLabel')">🏢 唱片公司</button>
+      <button class="sec" onclick="showMap('mapShows')">🏟️ 巅峰舞台</button>
+       <button class="sec" onclick="showMap('mapAwards')">🏆 奖项殿堂</button>
+      <button class="sec" id="btnMapHOF" type="button" onclick="showMap('mapHOF')">🏛 名人堂</button>
+
+      <button class="sec" onclick="showMap('mapHome')">🏠 我的家</button>
+      
+      <!-- 地图子内容区 -->
+      <div id="mapStudio" class="card" style="display:none;margin-top:15px;background:#fefcf5;">
+        <h3 class="tg">🎙 录音室</h3><p style="font-size:12px;color:#888;">耗时10精力录制成品。</p>
+        <div id="listStudio" style="margin-top:10px;"></div>
+      </div>
+      <div id="mapMV" class="card" style="display:none;margin-top:15px;background:#fefcf5;">
+        <h3 class="tg">🎬 MV片场</h3><p style="font-size:12px;color:#888;">为单曲拍摄MV获取脉冲。</p>
+        <div id="listMV" style="margin-top:10px;"></div>
+      </div>
+            <div id="mapTV" class="card" style="display:none;margin-top:15px;background:#fefcf5;">
+        <h3 class="tg">📺 电视台脱口秀 / 打单舞台</h3>
+        <p style="font-size:12px;color:#888;margin-bottom:10px;">选择一个热门欧美脱口秀登台表演你的歌曲：</p>
+        <button class="sec" onclick="doTVPromo('Saturday Night Live (SNL)')">🎤 Saturday Night Live (SNL)</button>
+        <button class="sec" onclick="doTVPromo('The Tonight Show (吉米今夜秀)')">🌙 The Tonight Show</button>
+        <button class="sec" onclick="doTVPromo('Good Morning America (GMA)')">☀️ Good Morning America</button>
+        <button class="sec" onclick="doTVPromo('The Graham Norton Show')">🛋️ 格拉汉姆·诺顿秀 (英国)</button>
+                <hr style="border:0;border-top:1px dashed #ccc;margin:10px 0;">
+        <h4 style="font-size:13px;color:#111;margin-bottom:5px;">🎭 热门国民综艺 / 真人秀</h4>
+        <button class="sec" onclick="doVarietyShow()">🎪 参加综艺刷脸 (考验综艺感)</button>
+      </div>
+                  <div id="mapTour" class="card" style="display:none;margin-top:15px;background:#fefcf5;">
+        <h3 class="tg">✈️ 举办巡回演唱会</h3>
+        <p style="font-size:12px;color:#888;margin-bottom:10px;">选择巡演规格、地区与舞美投资。</p>
+        
+        <label style="font-size:12px;font-weight:bold;">1. 巡演规模与休息期：</label>
+        <select id="selTourScale" onchange="updateTourBudgetHint()">
+            <option value="mega">🏟️ 超大型/时代级巡演 (耗时4周 | 休息期:12个月)</option>
+            <option value="large">🏟️ 大型体育场巡演 (耗时3周 | 休息期:6个月)</option>
+            <option value="medium">🏟️ 中型竞技场巡演 (耗时2周 | 休息期:3个月)</option>
+            <option value="small">🎭 小型剧院巡演 (耗时1周 | 休息期:1个月)</option>
+            <option value="livehouse">🎸 LiveHouse (耗时1周 | 无休息期)</option>
+        </select>
+
+        <label style="font-size:12px;font-weight:bold;">2. 巡演地区/城市规划：</label>
+        <select id="selTourRegion" onchange="if(this.value=='custom'){$('inTourCustom').style.display='block'}else{$('inTourCustom').style.display='none'}">
+            <option value="全球七大洲">🌍 全球七大洲巡演</option>
+            <option value="北美洲">🇺🇸 北美巡演 (纽约, 洛杉矶, 多伦多...)</option>
+            <option value="亚洲">🌏 亚洲巡演 (东京, 首尔, 新加坡...)</option>
+            <option value="欧洲">🇪🇺 欧洲巡演 (伦敦, 巴黎, 柏林...)</option>
+            <option value="custom">✍️ 自定义具体城市 (用逗号隔开)...</option>
+        </select>
+        <input id="inTourCustom" placeholder="例如: 纽约, 伦敦, 东京, 上海" style="display:none;">
+
+        <label style="font-size:12px;font-weight:bold;">3. 舞美规格与总投资 ($):</label>
+        <p id="txtTourBudgetHint" style="font-size:11px;color:#e6683c;margin-bottom:5px;">建议投入：超大型巡演保底需顶级舞美！</p>
+        <select id="selTourStage" onchange="updateTourBudgetHint()">
+            <option value="top">✨ 顶级舞美 (最低投入 $1000万，上不封顶)</option>
+            <option value="normal">🎵 常规舞美 (投入 $100万 ~ $1000万)</option>
+            <option value="minimal">🎸 简约纯享版 (投入 $5万 ~ $100万)</option>
+        </select>
+        <input type="number" id="inTourBudget" placeholder="请输入你的投资金额 (纯数字)" value="10000000">
+
+        <button onclick="doTour()">🚀 启动巡演计划</button>
+      </div>
+      <div id="mapFashion" class="card" style="display:none;margin-top:15px;background:#fefcf5;">
+        <h3 class="tg">✨ 四大时尚周</h3>
+        <p style="font-size:12px;color:#888;margin-bottom:10px;">每年2-3月(秋冬装)及9-10月(春夏装)。粉丝>500w且时尚>70将受邀免票，否则需$20w购买门票入场镀金。</p>
+        <button onclick="joinFashion()">出席时装大秀 (耗1天/10精)</button>
+      </div>
+                    <div id="mapLabel" class="card" style="display:none;margin-top:15px;background:#fefcf5;">
+        <div id="boxSignCompany"><h3 class="tg">🏢 唱片公司</h3>
+          <button class="sec" onclick="createCustomCompany()" style="margin-bottom:10px;font-size:12px;">➕ 注入自定义唱片公司到大盘</button>
+          <div id="listLabel" style="margin-top:10px;"></div>
+        </div>
+        <div id="boxMyCompany" style="display:none;"><h3 class="tg">🏢 你的专属公司</h3>
+
+          <p style="font-size:12px;color:#888;margin-bottom:10px;">当前公司宣发资源乘数: <b id="txtMyCoGrade" class="tg">1.00</b></p>
+          <button onclick="meetPeople()">🤝 拜访结识人脉 (耗1天/10精)</button>
+          <button onclick="upgradeMyCompany()">💰 投资升级公司规模 ($100万，提升宣发乘数)</button>
+          <button class="red" onclick="breakContract()" style="margin-top:15px;">🚪 解约恢复自由身 (赔付违约金)</button>
+                    <div id="logCompany" class="log" style="display:none;margin-top:10px;"></div>
+        </div>
+      </div>
+
+      <div id="mapShows" class="card" style="display:none;margin-top:15px;background:#fefcf5;">
+        <h3 class="tg">🏟️ 巅峰舞台</h3><div id="listShows" style="margin-top:10px;"></div>
+      </div>
+      
+       <div id="mapHOF" class="card" style="display:none;margin-top:15px;background:#fefcf5;"><h3 class="tg">🏛 名人堂</h3><div id="hofBody" style="margin-top:10px;"></div></div>
+
+       <!-- 全新设计的动态大奖系统 -->
+      <div id="mapAwards" class="card" style="display:none;margin-top:15px;background:#fefcf5;">
+          <h3 class="tg" style="margin-bottom:10px;">🏆 奖项殿堂</h3>
+          <p id="txtAwardStatus" style="font-size:12px;color:#888;margin-bottom:10px;">每年 9月上报，11月提名，次年 2月颁奖典礼</p>
+          
+          <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:15px;">
+              <button class="sec" onclick="createCustomAward()">✨ 创立全新颁奖典礼 (大奖)</button>
+              <button class="sec" onclick="addCustomCategory()">➕ 为现有大奖添加专属分支类目</button>
+              <button class="sec" onclick="renameAward()">✏️ 重命名现有大奖</button>
+          </div>
+          
+          <h4 style="border-bottom:1px solid #ddd; padding-bottom:5px;">📋 游戏已实装大奖</h4>
+          <div id="awardIntroBox" style="margin-top:10px; font-size:12px; max-height:200px; overflow-y:auto; background:#fff; padding:10px; border-radius:8px; border:1px solid #eee;">
+             <!-- 由 JS 渲染注入 -->
+          </div>
+
+          <h4 style="margin-top:20px; border-bottom:1px solid #ddd; padding-bottom:5px;">📜 历史获奖记录</h4>
+          <div id="listAwardsLog" style="font-size:12px;margin-top:10px;max-height:250px;overflow-y:auto;"></div>
+      </div>
+
+      <div id="mapHome" class="card" style="display:none;margin-top:15px;background:#fefcf5;">
+        <h3 class="tg">🏠 我的家</h3>
+        <p style="font-size:12px;color:#888;margin-bottom:10px;">休息回血，必定恢复20精力并流逝1小时。</p>
+        <button onclick="relaxHome()">🧘 放空灵魂 (有概率写出Demo)</button>
+        <button onclick="openInviteList()">☕ 邀请好友来聚会/互动</button>
+        <div id="cohabitBox" style="display:none; margin-top:15px; padding:12px; background:#fff0f5; border:1px solid #ffb6c1; border-radius:8px;">
+            <h4 style="color:#e91e63; margin-bottom:8px;">💕 同居生活</h4>
+            <p id="cohabitName" style="font-size:13px; font-weight:bold; margin-bottom:10px;"></p>
+            <button onclick="loverChat()" style="background:#ffb6c1; color:#000;">💬 和恋人聊天</button>
+            <button onclick="loverSleep()" style="background:#ff69b4; color:#fff;">🛏️ 同眠 (回满精力)</button>
+        </div>
+        <div id="logHome" class="log" style="display:none;margin-top:10px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 企划中心 ================= -->
+  <div id="pProj" class="tab-page">
+    <div class="card">
+      <h2 class="tg" style="margin-bottom:10px;">💡 企划中心</h2>
+      <button class="sec" onclick="showProj('pjSingle')">🎵 创作新曲</button>
+      <button class="sec" onclick="showProj('pjAlbum')">💿 专辑企划室</button>
+      <button class="sec" onclick="showProj('pjLib')">📂 个人曲库</button>
+
+      <!-- 创作单曲 -->
+      <div id="pjSingle" class="card" style="display:none;margin-top:15px;background:#fefcf5;">
+        <h3 class="tg" style="margin-bottom:10px;">创作单曲</h3>
+               <div class="ai-input-group"><input id="inSName" placeholder="歌名"><button class="sec inline" onclick="aiGenName('song', 'inSName')">AI 取名</button></div>
+        
+        <!-- 新版合作歌手多选 UI -->
+                <div style="display:flex;gap:5px;margin-bottom:5px;">
+            <select id="inFeatType" style="width:100px;margin:0;padding:5px;">
+                <option value="Solo">独唱</option>
+                <option value="Feat.">Feat.</option>
+                <option value="with">with</option>
+            </select>
+            <input id="inFeat" placeholder="合作歌手 (独唱不用填)(填多个用逗号隔开)" style="margin:0;flex:1;">
+        </div>
+
+        <select id="selFeatHelper" style="margin-bottom:5px;" onchange="if(this.value){let cur=document.getElementById('inFeat').value; document.getElementById('inFeat').value=cur?(cur+', '+this.value):this.value; this.value='';}">
+            <option value="">+ 从大盘快捷选择歌手添加入列...</option>
+        </select>
+
+        <p style="font-size:12px;color:#888;">选择主曲风：</p>
+        <div id="boxSGenre" style="margin:5px 0;"></div>
+        <button type="button" class="sec inline" style="font-size:11px;padding:4px 8px;margin-bottom:6px;" onclick="deletePersistentGenre('song')">🗑️ 删除自定义主曲风</button>
+                <p style="font-size:12px;color:#888;">选择表演类型：</p>
+        <select id="inSType" style="margin-bottom:5px;">
+            <option value="Vocal">🎤 纯享 Vocal</option>
+            <option value="唱跳">🕺 动感唱跳 (Vocal & Dance)</option>
+            <option value="Rapper">🎧 饶舌 Rapper</option>
+        </select>
+        <textarea id="inSCustom" placeholder="没有想要的？请输入自定义曲风 (选填)"></textarea>
+        <textarea id="inSCore" placeholder="单曲概念/内核 (选填，AI将据此打分)" style="margin-top:5px;"></textarea>
+        <div id="boxWriteProgress" style="display:none;margin-top:10px;">
+          <div style="font-size:12px;margin-bottom:5px;"><b>创作进度：<span id="txtProg" class="tg">0%</span></b></div>
+          <div class="prog-wrap"><div id="barProg" class="prog-fill" style="width:0%;"></div></div>
+          <button onclick="writeSongStep()">✍️ 投入创作 (耗1h/10精)</button>
+        </div>
+        <button id="btnStartWriteProj" onclick="startWrite()">立项创作企划</button>
+      </div>
+
+      <!-- 词曲库 -->
+      <div id="pjLib" class="card" style="display:none;margin-top:15px;background:#fefcf5;"><h3 class="tg">词曲库</h3><div id="listLib" style="margin-top:10px;"></div></div>
+
+      <!-- 专辑企划 -->
+      <div id="pjAlbum" style="display:none;margin-top:15px;">
+        <div id="boxWipAlb" style="display:none;background:#fefcf5;border:1px solid #d1c290;padding:15px;border-radius:8px;">
+          <h3 class="tg" id="txtWipName">筹备中专辑</h3><p style="font-size:12px;color:#666;margin:5px 0;" id="txtWipCore"></p>
+          <div style="font-size:12px;margin-bottom:10px;display:flex;justify-content:space-between;"><span>预热系数: <b class="tg" id="txtWipHype">1.00</b></span><span>先行: <b id="txtWipPre">0</b>首</span></div>
+          <div id="boxWipSongs" style="font-size:12px;color:#555;margin-bottom:10px;background:#fff;padding:8px;border-radius:6px;border:1px solid #eee;"></div>
+                    <button class="sec" onclick="addWipSong()">+ 选入成品歌曲</button>
+          <div style="display:flex;gap:5px;margin-top:5px;">
+              <button onclick="relPreSingle('single')" style="flex:1;font-size:12px;padding:10px;">🎵 发先行主打</button>
+              <button onclick="relPreSingle('promo')" class="sec" style="flex:1;font-size:12px;padding:10px;">📢 发宣传曲</button>
+          </div>
+
+          <div style="margin-top:10px;border-top:1px dashed #ccc;padding-top:10px;">
+             <div style="display:flex;gap:5px;align-items:center;margin-bottom:5px;"><label style="font-size:12px;width:60px;">售价($):</label><input type="number" id="albPrice" value="10" style="margin:0;"></div>
+             <button onclick="relWipAlb()">🚀 结算并释放全专</button>
+
+          </div>
+          <button class="red" onclick="scrapAlb()" style="width:100%;margin-top:10px;">🗑️ 推翻重做 (止损)</button>
+        </div>
+
+        <div id="boxNewAlb" class="card" style="background:#fefcf5;">
+          <h3 class="tg" style="margin-bottom:10px;">立项新专</h3>
+          <div class="ai-input-group"><input id="inAName" placeholder="专辑名"><button class="sec inline" onclick="aiGenName('album', 'inAName')">AI 取名</button></div>
+          <p style="font-size:12px;color:#888;">作品形式：</p>
+          <select id="inAlbumFormat" style="margin-bottom:5px;">
+              <option value="Album">Album（专辑）</option>
+              <option value="EP">EP</option>
+              <option value="Single">Single（单曲唱片）</option>
+          </select>
+          <p style="font-size:12px;color:#888;">选择主曲风：</p>
+          <div id="boxAGenre" style="margin:5px 0;"></div>
+          <button type="button" class="sec inline" style="font-size:11px;padding:4px 8px;margin-bottom:6px;" onclick="deletePersistentGenre('album')">🗑️ 删除自定义主曲风</button>
+                    <p style="font-size:12px;color:#888;">全专核心表演定位：</p>
+          <select id="inAType" style="margin-bottom:5px;">
+              <option value="Vocal">🎤 纯享 Vocal</option>
+              <option value="唱跳">🕺 动感唱跳 (Vocal & Dance)</option>
+              <option value="Rapper">🎧 饶舌 Rapper</option>
+          </select>
+
+          <textarea id="inACore" placeholder="专辑概念/内核 (选填)"></textarea>
+          <button onclick="startAlbum()">进入筹备阶段</button>
+        </div>
+        <h3 class="tg" style="margin-top:20px;">已发专辑一览</h3><div id="listAList" style="margin-top:10px;"></div>
+      </div>
+    </div>
+  </div>
+  <!-- ================= 本周记事与行程推演 ================= -->
+  <div id="pSchedule" class="tab-page">
+    <div class="card">
+      <h2 class="tg" style="margin-bottom:10px;">📝 本周行程与推演</h2>
+      
+      <div style="background:#fefcf5;border:1px solid #d1c290;padding:10px;border-radius:8px;margin-bottom:10px;font-size:12px;">
+          <b style="color:#c8a440;">📌 待办状态监测：</b>
+          <div id="uiTodoStatus" style="color:#555;margin-top:5px;line-height:1.5;">加载中...</div>
+      </div>
+
+           <p style="font-size:12px;color:#888;margin-bottom:10px;">*连接API后可输入想法生成AI专属剧情；未连接则自动进行本地行程汇报。</p>
+      
+      <!-- 新增：自定义字数输入框 -->
+            <div style="font-size:12px; color:#666; font-weight:bold; margin-bottom:5px;">⚡ 快捷行动 (点击自动填充并执行)：</div>
+      <div style="display:flex;gap:5px;margin-bottom:10px;overflow-x:auto;padding-bottom:5px;">
+          <button class="sec inline" style="white-space:nowrap;" onclick="quickAction('write')">🎵 闭关写歌</button>
+          <button class="sec inline" style="white-space:nowrap;" onclick="quickAction('relax')">🏖️ 休息放空</button>
+          <button class="sec inline" style="white-space:nowrap;" onclick="quickAction('promo')">📺 跑通告宣发</button>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+          <label style="font-size:12px; color:#666; font-weight:bold;">期望AI字数:</label>
+          <input type="number" id="inScheduleWordCount" placeholder="默认100字" style="margin:0; width:100px; padding:6px; font-size:12px;">
+      </div>
+
+      <textarea id="inSchedulePlan" placeholder="输入你想在下周做的事情 (未配API可不填)..." style="height:60px;"></textarea>
+
+      
+      <button onclick="generateAiSchedule()" style="font-size:15px;padding:15px;">⏭️ 步入下一周</button>
+
+      
+      <div id="boxAiScheduleResult" style="display:none;margin-top:15px;">
+          <h4 class="tg">📜 行程汇报</h4>
+          <div id="txtAiScheduleResult" class="log" style="margin-top:5px;font-size:13px;color:#333;background:#fff;border-left:3px solid #c8a440;white-space:pre-wrap;"></div>
+          <button class="sec" onclick="document.getElementById('boxAiScheduleResult').style.display='none'" style="margin-top:10px;">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 手机桌面 (13大APP完整回归) ================= -->
+  <div id="pPhone" class="tab-page">
+    <div class="card">
+        <h2 class="tg" style="margin-bottom:15px;">📱 手机桌面</h2>
+                <div class="phone-grid" id="phoneGrid"><div class="app-icon" id="appStock" style="background:#173b68;color:#fff" onclick="window.__phoneStock&amp;&amp;window.__phoneStock.open&amp;&amp;window.__phoneStock.open()"><div class="picon">📈</div>股票</div>
+            <!-- 这里原本由 JS 动态生成，为了防丢失直接硬编码在 HTML 中 -->
+            <div class="app-icon" style="background:#25d366" onclick="openApp('V')"><div class="picon">💬</div>V</div>
+            <div class="app-icon" style="background:#4b6cb7" onclick="openApp('Mail')"><div class="picon">📧</div>邮箱</div>
+            <div class="app-icon" style="background:#ff8a00" onclick="openApp('Wb')"><div class="picon">📢</div>WB</div>
+            <div class="app-icon" style="background:#e6683c" onclick="openApp('Ins')"><div class="picon">📷</div>Ins</div>
+            <div class="app-icon" style="background:#111" onclick="openApp('X')"><div class="picon">𝕏</div>X</div>
+            <div class="app-icon" style="background:#000" onclick="openApp('TikTok')"><div class="picon">🎵</div>TikTok</div>
+            <div class="app-icon" style="background:#cc0000" onclick="openApp('BB')"><div class="picon">📊</div>BB榜</div>
+            <div class="app-icon" style="background:#1db954" onclick="openApp('Spot')"><div class="picon">🎵</div>Spo榜</div>
+            <div class="app-icon" style="background:#aa0000" onclick="openApp('Bitch')"><div class="picon">📰</div>婊X</div>
+            <div class="app-icon" style="background:#555" onclick="openApp('RS')"><div class="picon">📖</div>滚石</div>
+            <div class="app-icon" style="background:#334155" onclick="openApp('Sale')"><div class="picon">📈</div>销量榜</div>
+            <div class="app-icon" style="background:#1e3a8a" onclick="openApp('Daily')"><div class="picon">📉</div>日增榜</div>
+            <div class="app-icon" style="background:#0055ff" onclick="openApp('Market')"><div class="picon">🛒</div>买歌</div>
+            <div class="app-icon" style="background:#8e44ad" onclick="openApp('NPC')"><div class="picon">🕵️</div>艺人榜</div>
+            <div class="app-icon" style="background:#ff0000" onclick="openApp('YouTube')"><div class="picon">▶</div>YouTube</div>
+        </div>
+    </div>
+  </div>
+
+   <div class="bottom-nav">
+    <button class="nav-btn active" onclick="switchMainTab(this, 'pAttr')">档案</button>
+    <button class="nav-btn" onclick="switchMainTab(this, 'pMap')">地图</button>
+    <button class="nav-btn" onclick="switchMainTab(this, 'pSchedule')">✨ 记事</button>
+    <button class="nav-btn" onclick="switchMainTab(this, 'pProj')">企划</button>
+    <button class="nav-btn" onclick="switchMainTab(this, 'pPhone')">手机</button>
+  </div>
+
+</div>
+
+<!-- ================= 模态弹窗区 ================= -->
+<div class="modal" id="mFriendList"><div class="modal-box"><button class="modal-x" onclick="closeM('mFriendList')">X</button><h3 class="tg" style="text-align:center;">好友互动列表</h3><div id="friend-list-container" style="max-height:60vh; overflow-y:auto; margin-top:15px; font-size:13px;"></div></div></div>
+<div class="modal" id="mAwardBanner"><div class="modal-box" style="text-align:center;background:linear-gradient(135deg, #111, #333);color:#fff;border:2px solid #c8a440;"><h2 style="color:#c8a440;font-size:24px;margin-bottom:15px;">🏆 颁奖盛典 🏆</h2><p id="txtAwardBannerMsg" style="font-size:15px;line-height:1.8;"></p><button onclick="closeM('mAwardBanner')" style="margin-top:20px;background:#c8a440;color:#000;">确认</button></div></div>
+<div class="modal" id="mWeeklyReport"><div class="modal-box"><button class="modal-x" onclick="closeM('mWeeklyReport')">关闭</button><h3 class="tg" style="text-align:center;font-size:20px;margin-bottom:15px;">📊 周期结算简报</h3><div id="weeklyReportContent" style="font-size:14px;line-height:1.8;"></div><button onclick="closeM('mWeeklyReport')" style="margin-top:20px;">确认</button></div></div>
+
+<!-- 艺人库大修：编辑、单体注入与批量生成 -->
+<div class="modal" id="mCustomNPC">
+    <div class="modal-box">
+        <button class="modal-x" onclick="closeM('mCustomNPC')">X</button>
+        <h3 class="tg" style="margin-bottom:10px;">🌟 艺人榜管理</h3>
+        <div class="sub-tab-bar" style="margin-bottom:10px;justify-content:center;">
+            <div class="sub-tab active" onclick="switchSubTab(this, 'npcListSec', 'npcBoxTabs')">现存艺人</div>
+            <div class="sub-tab" onclick="switchSubTab(this, 'npcAddSec', 'npcBoxTabs')">+ 生成</div>
+        </div>
+        <div id="npcBoxTabs">
+            <div id="npcListSec" class="sub-page active"><div id="uiNpcList" style="max-height:300px;overflow-y:auto;"></div></div>
+                        <div id="npcEditSec" class="sub-page">
+                <h4 class="tg" style="margin-bottom:10px;">编辑艺人</h4>
+                
+                <!-- 新增：头像预览与上传框 -->
+                <div style="text-align:center; margin-bottom:15px;">
+                    <img id="eNpcAvatarPreview" style="width:70px;height:70px;border-radius:50%;object-fit:cover;background:#eee;border:1px solid #ccc;display:inline-block;margin-bottom:5px;">
+                    <br>
+                    <label style="font-size:12px;color:#888;">上传照片(相册):</label>
+                    <input type="file" id="eNpcAvatarInput" accept="image/*" style="font-size:12px;padding:5px;" onchange="previewNpcAvatar(this)">
+                </div>
+
+                <input id="eNpcOldName" type="hidden">
+                <input id="eNpcName" placeholder="姓名">
+                <input id="eNpcAge" type="number" placeholder="年龄">
+                <input id="eNpcGender" placeholder="性别">
+                <input id="eNpcFans" type="number" placeholder="粉丝数">
+                <input id="eNpcGender" placeholder="性别">
+<input id="eNpcFans" type="number" placeholder="粉丝数">
+
+<!-- 下面是新增的自定义关系选项 -->
+<label style="font-size:12px;color:#666;margin-top:5px;display:block;">私下关系(与你):</label>
+<select id="eNpcPRel" style="margin-bottom:5px;">
+    <option value="陌生">陌生</option>
+    <option value="朋友">朋友</option>
+    <option value="好朋友">好朋友</option>
+    <option value="恋人">恋人</option>
+    <option value="伴侣">伴侣</option>
+    <option value="讨厌">讨厌</option>
+    <option value="坏血">坏血</option>
+</select>
+
+<label style="font-size:12px;color:#666;margin-top:5px;display:block;">粉圈关系(与你):</label>
+<select id="eNpcFRel" style="margin-bottom:10px;">
+    <option value="陌生">陌生</option>
+    <option value="相亲相爱">相亲相爱</option>
+    <option value="互撕">互撕</option>
+</select>
+
+                <button onclick="saveNpcEdit()">保存修改</button>
+                <button class="sec" onclick="switchSubTab(document.getElementById('npcBoxTabs').parentElement.querySelector('.sub-tab'), 'npcListSec', 'npcBoxTabs')">取消返回</button>
+            </div>
+            <div id="npcAddSec" class="sub-page">
+                <div class="card" style="padding:10px;background:#fefcf5;margin-bottom:10px;">
+    <b style="font-size:14px;">手动注入艺人</b>
+    <input id="aNpcName" placeholder="真实姓名 (必填)" style="margin-top:8px;">
+    <input id="aNpcStageName" placeholder="艺名 (选填)">
+    <input id="aNpcGender" placeholder="性别">
+    <input id="aNpcFanName" placeholder="粉丝群体名称 (选填)">
+    <input id="aNpcFans" type="number" placeholder="初始粉丝数">
+    <button onclick="submitCustomNPC()" id="btnCustomNPC">单体注入大盘</button>
+</div>
+
+                <div class="card" style="padding:10px;background:#fefcf5;"><b style="font-size:14px;">批量生成对手</b><input id="aNpcCount" type="number" value="5" placeholder="生成数量" style="margin-top:8px;"><button class="sec" onclick="batchGenNpc()">一键随机生成</button></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="mPick"><div class="modal-box"><button class="modal-x" onclick="closeM('mPick')">X</button><h3 class="tg" id="mPickTitle">选择</h3><div id="mPickExt" style="display:none;margin-top:10px;"><label style="font-size:12px;">单曲定价($):</label><input type="number" id="sgPrice" value="1" style="width:60px;margin-left:5px;"></div><div id="mPickList" style="max-height:250px;overflow-y:auto;border:1px solid #eee;padding:10px;margin:10px 0;border-radius:8px;font-size:14px;"></div><button onclick="confirmPick()">确认选择</button></div></div>
+<div class="modal" id="mDeluxe"><div class="modal-box"><button class="modal-x" onclick="closeM('mDeluxe')">X</button><h3 class="tg">📂 发行豪华版</h3><p style="font-size:12px;color:#888;margin-bottom:10px;">选择未发行新歌作为加曲：</p><div id="boxDeluxePick" style="max-height:200px;overflow-y:auto;border:1px solid #eee;padding:10px;margin-bottom:10px;"></div><button onclick="confirmDeluxe()">打包发行豪华版</button></div></div>
+<div class="modal" id="mSign"><div class="modal-box"><button class="modal-x" onclick="closeM('mSign')">X</button><h3 class="tg" id="signTitle"></h3><p style="font-size:13px;margin:8px 0;">分成方案 (公司/艺人)：</p><select id="selDealType" style="margin-bottom:10px;"><option value="1">7/3分成 - 全额宣发</option><option value="2">2/8分成 - 资源打折</option></select><p style="font-size:13px;margin:8px 0;">年限 (年)：</p><input type="number" id="signYears" value="3"><button onclick="confirmSign()">落笔签约</button></div></div>
+
+<div class="modal" id="mAlbDetail">
+  <div class="modal-box">
+    <button class="modal-x" onclick="closeM('mAlbDetail')">X</button>
+    <h3 class="tg" id="mAlbDetailTitle" style="margin-bottom:10px;">专辑详情</h3>
+    <div id="mAlbDetailContent" style="max-height:300px;overflow-y:auto;font-size:13px;border-top:1px solid #eee;padding-top:10px;"></div>
+  </div>
+</div>
+
+<div class="modal" id="mText">
+    <div class="modal-box" style="padding:15px;max-height:95vh;">
+        <button class="modal-x" onclick="closeM('mText')">X</button>
+        <h3 class="tg" id="mTextTitle" style="text-align:center;"></h3>
+        <div class="sub-tab-bar" style="justify-content:center;">
+            <div class="sub-tab active" onclick="switchSubTab(this, 'mTextFeed', 'socialTabs')">首页</div>
+            <div class="sub-tab" onclick="switchSubTab(this, 'mTextTrend', 'socialTabs')">热搜</div>
+            <div class="sub-tab" onclick="switchSubTab(this, 'mTextPost', 'socialTabs')">发布</div>
+        </div>
+        <div id="socialTabs">
+            <div id="mTextFeed" class="sub-page active"><div class="ai-input-group"><input id="inFeedTopic" placeholder="自定义话题(如: 黑粉大战 / 新歌拉踩)"><button class="sec" onclick="refreshFeed()">刷新</button></div><div id="feedList" style="font-size:13px;max-height:250px;overflow-y:auto;margin-top:10px;"></div></div>
+            <div id="mTextTrend" class="sub-page"><div class="ai-input-group"><input id="inTrendTopic" placeholder="想看哪方面的热搜？(默认全网实时)"><button class="sec" onclick="refreshTrend()">获取</button></div><div id="trendList" style="font-size:13px;max-height:250px;overflow-y:auto;margin-top:10px;"></div></div>
+            <div id="mTextPost" class="sub-page">
+                <div id="social-post-type" style="margin-bottom:10px; font-size:12px; background:#fefcf5; padding:8px; border-radius:6px;">
+                    <label><input type="radio" name="post-type" value="text" checked> 纯文案</label>
+                    <label><input type="radio" name="post-type" value="promo"> 短视频打单/宣发</label>
+                    <select id="promo-song-select" style="display:none; margin-top:5px; margin-bottom:0;"></select>
+                </div>
+                <textarea id="mTextInput" style="height:70px;" placeholder="写点什么..."></textarea>
+                <div style="margin:5px 0;"><label style="font-size:12px;color:#888;">配图(本地)：</label><input type="file" id="mTextImg" accept="image/*" style="font-size:12px;padding:5px;"></div>
+                <button onclick="postSocial()">发布</button>
+                <div id="mTextList" style="margin-top:10px;font-size:13px;max-height:150px;overflow-y:auto;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="mV"><div class="modal-box"><button class="modal-x" onclick="closeM('mV')">X</button><h3 class="tg" style="text-align:center;">💬 V</h3><div class="sub-tab-bar" style="justify-content:center;"><div class="sub-tab active" onclick="switchSubTab(this,'vCont','vTabs')">通讯录</div><div class="sub-tab" onclick="switchSubTab(this,'vMom','vTabs')">朋友圈</div></div><div id="vTabs"><div id="vCont" class="sub-page active"><div id="vList"></div><div id="vChat" style="display:none;"><button class="sec inline" onclick="vBack()">←</button> <b class="tg" id="vName"></b><div id="vHistory" style="height:150px;overflow-y:auto;background:#fafafa;padding:5px;margin:5px 0;border-radius:8px;"></div><input id="vIn" placeholder="聊天..."><button onclick="vSendMsg()">发送(需API)</button></div></div><div id="vMom" class="sub-page"><textarea id="vMomIn" placeholder="分享动态..."></textarea><button onclick="vSendMom()">发朋友圈</button><div id="vMomList" style="margin-top:10px;"></div></div></div></div></div>
+<div class="modal" id="mInfo"><div class="modal-box" style="padding-top:40px;"><button class="modal-x" onclick="closeM('mInfo')" style="top:10px;">X</button><h3 class="tg" id="mInfoTitle" style="text-align:center;margin-bottom:15px;"></h3><div id="mInfoContent" style="max-height:60vh;overflow-y:auto;"></div></div></div>
+<script src="src/core/game-runtime.js"></script>
+<script src="src/fashion/catalog-and-ui.js"></script>
+<script src="src/ui/interaction-compatibility.js"></script>
+<script src="src/world/artist-recovery.js"></script>
+<script src="src/core/runtime-services.js"></script>
+<script src="src/career/identity-and-charity.js"></script>
+<script src="src/company/contracts.js"></script>
+<script src="src/career/screen-and-groups.js"></script>
+<script src="src/career/career-ui.js"></script>
+<script src="src/world/basement.js"></script>
+<script src="src/save/local-export.js"></script>
+<script src="src/world/initial-artists.js"></script>
+<link rel="stylesheet" href="styles/03-game.css">
+<div id="desktopPetLayer" aria-live="polite"></div>
+<script src="src/pets/pet-system.js"></script>
+<script src="src/assets/theme-mount.js"></script>
+<script src="src/awards/ceremony-and-artist-editing.js"></script>
+<script src="src/ui/control-labels.js"></script>
+<script src="src/save/save-dialog.js"></script>
+<script src="src/charts/period-ranks.js"></script>
+<script src="src/music/details-and-video.js"></script>
+<script src="src/awards/setlists.js"></script>
+<script src="src/core/feature-lifecycle.js"></script>
+<script src="src/regions/markets.js"></script>
+<script src="src/charts/live-pk.js"></script>
+<script src="src/phone/regional-apps.js"></script>
+<script src="src/ui/popup-policy.js"></script>
+<script src="src/save/manual-policy.js"></script>
+<script src="src/awards/submission-requirement.js"></script>
+<script src="src/groups/company-comebacks.js"></script>
+<script src="src/music/career.js"></script>
+<script src="src/awards/stage-actions.js"></script>
+<script src="src/save/canonical-load.js"></script>
+<script src="src/music/state-reconciliation.js"></script>
+
+
+
+
+
+
+
+
+<script src="src/core/local-time.js"></script>
+<link rel="stylesheet" href="styles/04-game.css">
+<script src="src/save/storage-backends.js"></script>
+<script src="src/awards/eligibility.js"></script>
+<script src="src/charts/billboard-composition.js"></script>
+
+<!-- 名人堂运行时层（只做加法） -->
+<script src="src/hall-of-fame/hall-of-fame.js"></script>
+
+<!-- 股票体系运行时层（只做加法） -->
+<script src="src/stocks/stock-market.js"></script>
+<!-- 手机股票软件层（只做加法） -->
+<script src="src/phone/stock-app.js"></script>
+</body>
+<script src="src/awards/candidate-compatibility.js"></script>
+<script src="src/save/portable-transfer.js"></script>
+<script src="src/world/artist-directory.js"></script>
+<link rel="stylesheet" href="styles/05-game.css">
+<script src="src/ui/directory-and-chart-management.js"></script>
+<script src="src/awards/releases-and-tour-names.js"></script>
+<script src="src/awards/screen-notifications.js"></script>
+<script src="src/music/release-and-video.js"></script>
+<script src="src/music/reviews.js"></script>
+<script src="src/awards/presentation.js"></script>
+<script src="src/company/routes.js"></script>
+<script src="src/charts/billboard-parts.js"></script>
+<script src="src/core/feature-state.js"></script>
+<script src="src/music/alternate-versions.js"></script>
+<script src="src/music/explicit-choice.js"></script>
+<script src="src/groups/music-consistency.js"></script>
+<script src="src/tour/setlist-continuation.js"></script>
+<script src="src/auth/device-auth.js"></script>
+<script src="src/auth/admin-licenses.js"></script>
+<script src="src/charts/market-base.js"></script>
+<script src="src/music/studio-refresh.js"></script>
+<script src="src/music/work-index.js"></script>
+<script src="src/charts/market-clamp.js"></script>
+<link rel="stylesheet" href="styles/06-game.css">
+<script src="src/charts/ideal-trajectories.js"></script>
+<script src="src/charts/burst-effects.js"></script>
+<link rel="stylesheet" href="styles/07-game.css">
+<script src="src/charts/history-visualizer.js"></script>
+<script src="src/awards/screen-crew.js"></script>
+<script src="src/charts/rank-compression.js"></script>
+<script src="src/charts/out-of-chart-visibility.js"></script>
+<script src="src/save/tv-settings.js"></script>
+<script src="src/charts/absolute-market-cap.js"></script>
+</style>
+<link rel="stylesheet" href="styles/08-game.css">
+<script src="src/charts/sales-visualizer.js"></script>
+<script src="src/charts/unified-periods.js"></script>
+
+</html>
+

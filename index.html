@@ -11326,7 +11326,7 @@ document.addEventListener("DOMContentLoaded", function() {
         apiCard.insertAdjacentHTML('afterend', `
         <div class="card">
             <h2 class="tg" style="margin-bottom:10px;">⚙️ 宇宙规则设定 (NPC行为)</h2>
-            <p style="font-size:12px;color:#888;margin-bottom:10px;">调节其他电脑艺人的发歌速度与发行豪华版的概率。</p>
+            <p style="font-size:12px;color:#888;margin-bottom:10px;">调节NPC回归与发歌速度；专辑按艺人热度以约78–138周为基础排期，并有提前或延后的概率。此倍率也会影响专辑间隔。</p>
             <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px;">
                 <label style="font-size:12px;width:100px;">NPC 回归频率倍率:</label>
                 <input type="number" id="sysNpcRate" value="1.0" step="0.1" style="margin:0; flex:1;">
@@ -11337,6 +11337,9 @@ document.addEventListener("DOMContentLoaded", function() {
             </div>
             <button class="sec" onclick="alert('✅ 宇宙规则已更新！'); ad.npcRate = parseFloat(document.getElementById('sysNpcRate').value)||1.0; ad.npcDeluxe = parseFloat(document.getElementById('sysNpcDeluxe').value)||0.15; saveGame();">保存设定</button>
         </div>`);
+        // The rules panel must reflect the saved world settings when reopened.
+        document.getElementById("sysNpcRate").value = Number(ad && ad.npcRate) || 1.0;
+        document.getElementById("sysNpcDeluxe").value = Number(ad && ad.npcDeluxe) || 0.15;
     }
 });
 
@@ -16380,6 +16383,32 @@ window.advTime = function(weeks, showMsg) {
     let npcRate = ad.npcRate || 1.0;
     let npcDeluxeRate = ad.npcDeluxe || 0.15; // 豪华版概率
     let comebackChance = 0.05 * npcRate * weeks; 
+    function npcWeekSerial(){return Number(time.y||2026)*48+(Number(time.m||1)-1)*4+Number(time.w||1);}
+    function npcAlbumReleaseDue(npc){
+        let now=npcWeekSerial(),span=Math.max(1,Number(weeks)||1),end=now+span,fans=Math.max(1,Number(npc&&npc.fans||0)),freq=Math.max(.1,Math.min(5,Number(ad.npcRate)||1));
+        let base=Math.max(78,Math.min(138,156-Math.log10(fans+1)*9));
+        if(!npc._nextAlbumWeek)npc._nextAlbumWeek=now+Math.round(base/freq*(.82+Math.random()*.36));
+        let due=Number(npc._nextAlbumWeek),earlyWindow=12,isEarly=end<due&&due-end<=earlyWindow&&Math.random()<.08*freq;
+        if(end<due&&!isEarly)return false;
+        if(!isEarly&&Math.random()<.18){npc._nextAlbumWeek=due+8+Math.floor(Math.random()*13);return false;}
+        npc.albumReleaseIntervalWeeks=Math.round(base/freq);npc.lastAlbumReleaseWeek=end;
+        npc._nextAlbumWeek=end+Math.round(base/freq*(.82+Math.random()*.36));return true;
+    }
+    function npcTourDue(npc){
+        let now=npcWeekSerial(),span=Math.max(1,Number(weeks)||1),end=now+span,fans=Math.max(1,Number(npc&&npc.fans||0)),freq=Math.max(.1,Math.min(5,Number(ad.npcRate)||1));
+        let base=Math.max(60,Math.min(160,180-Math.log10(fans+1)*12));
+        if(!npc._nextTourWeek)npc._nextTourWeek=now+Math.round(base/freq*(.85+Math.random()*.3));
+        let due=Number(npc._nextTourWeek),early=end<due&&due-end<=10&&Math.random()<.04*freq;
+        if(end<due&&!early)return false;
+        if(!early&&Math.random()<.22){npc._nextTourWeek=due+6+Math.floor(Math.random()*15);return false;}
+        npc._nextTourWeek=end+Math.round(base/freq*(.85+Math.random()*.3));
+        let shows=Math.max(3,Math.min(24,Math.round(2+Math.log10(fans+1)*2.2))),name=(npc.n||npc.name||'艺人')+' · '+(time.y||2026)+' 巡演';
+        if(!Array.isArray(npc.tourHistory))npc.tourHistory=[];
+        let tour={id:'npc_tour_'+Date.now()+'_'+Math.floor(Math.random()*100000),name:name,year:Number(time.y||2026),month:Number(time.m||1),shows:shows,status:'已官宣'};npc.tourHistory.unshift(tour);
+        if(!Array.isArray(ad.npcConcertEvents))ad.npcConcertEvents=[];ad.npcConcertEvents.unshift({artist:npc.n||npc.name||'艺人',tour:name,shows:shows,year:tour.year,month:tour.month});if(ad.npcConcertEvents.length>100)ad.npcConcertEvents.length=100;
+        if(typeof posts!=='undefined'&&posts&&Array.isArray(posts.mom))posts.mom.unshift({t:'🎤 [巡演官宣] '+name,c:(npc.n||npc.name||'艺人')+' 根据作品热度与粉丝规模启动巡演，预计 '+shows+' 场。'});
+        return true;
+    }
     
     worldArtists.forEach(npc => {
         // 回归系统只服务于外部艺人；玩家本人（即使旧存档缺少 isMe）和
@@ -16390,13 +16419,14 @@ window.advTime = function(weeks, showMsg) {
             (playerName && String(npc.n || npc.name || npc.artist || npc.artistName || npc.owner || "") === playerName) ||
             (activeGroupId && String(npc.groupId || npc.ownerId || "") === activeGroupId)));
         if (!isPlayerOwned) {
+            npcTourDue(npc);
             // 安全读取属性，防止旧NPC没有sk对象导致报错卡死
             let n_w = (npc && npc.sk ? npc.sk.w : 60) || 60;
             let n_v = (npc && npc.sk ? npc.sk.v : 60) || 60;
             
             // 判定是否回归发歌
             if (Math.random() < comebackChance) {
-                let isAlbum = Math.random() < 0.35; // 35%概率发专
+                let isAlbum = npcAlbumReleaseDue(npc); // 依热度排期，允许提前或延后；设置倍率控制节奏
                 let g = gs[Math.floor(Math.random() * gs.length)];
                 
                 if (isAlbum) {
@@ -23788,9 +23818,9 @@ document.addEventListener("DOMContentLoaded", function(){
             var requested=Number(cap),limit=isFinite(requested)&&requested>0?Math.max(1,requested):500;
             var clean=Array.from(values||[]).map(function(value){value=Number(value);return isFinite(value)&&value>0?value:0;});
             var order=clean.map(function(value,index){return {value:value,index:index};}).sort(function(a,b){return b.value-a.value;});
-            var raw=order.map(function(item){return item.value;}),top=raw.reduce(function(max,value){return Math.max(max,value);},0),compressed;
-            if(top<=limit)compressed=raw.map(function(value){return Math.round(value);});
-            else { var scale=limit/top; compressed=raw.map(function(value){return Math.max(0,Math.round(value*scale));}); }
+            var raw=order.map(function(item){return item.value;}),top=raw.reduce(function(max,value){return Math.max(max,value);},0),leader=Math.min(top,limit),compressed=[],previous=leader;
+            var scale=top>limit?leader/Math.max(1,top):1;
+            raw.forEach(function(value,rank){var candidate=Math.floor(value*scale),gap=rank?Math.max(1,Math.floor(Math.sqrt(rank))):0,next=rank?Math.min(candidate,Math.max(0,previous-gap)):candidate;compressed.push(next);previous=next;});
             var result=new Array(clean.length);
             order.forEach(function(item,rank){result[item.index]=compressed[rank];});
             return result;
@@ -24051,7 +24081,7 @@ document.addEventListener("DOMContentLoaded", function(){
         window.settleAutomaticAwardCeremonies=settleAutomaticAwardCeremonies;
         window.startCeremonyUI=function(){var shown=settleAutomaticAwardCeremonies(true);if(!shown.length)alert("本月没有颁奖典礼。");};
         var finalAdvTimeForITunes=window.advTime;
-        window.advTime=function(weeks,showMsg){var result=typeof finalAdvTimeForITunes==="function"?finalAdvTimeForITunes.apply(this,arguments):undefined;for(var i=0;i<Math.max(1,Number(weeks)||1);i++)advanceITunesDay();finalNormalizeBillboardPoints();settleAutomaticAwardCeremonies(false);return result;};
+        window.advTime=function(weeks,showMsg){var result=typeof finalAdvTimeForITunes==="function"?finalAdvTimeForITunes.apply(this,arguments):undefined;for(var i=0;i<Math.max(1,Number(weeks)||1);i++){advanceITunesDay();finalNormalizeBillboardPoints();settleAutomaticAwardCeremonies(false);}return result;};
         var finalAdvHourForITunes=window.advHour;
         window.advHour=function(hours){var before=finalDateKey(),result=typeof finalAdvHourForITunes==="function"?finalAdvHourForITunes.apply(this,arguments):undefined;if(finalDateKey()!==before){advanceITunesDay();finalNormalizeBillboardPoints();settleAutomaticAwardCeremonies(false);}return result;};
         calculateITunesChart();finalNormalizeBillboardPoints();setTimeout(function(){settleAutomaticAwardCeremonies(false);},500);
@@ -26927,9 +26957,10 @@ function ME(){var a=AD();return a?String(a.s==null?"":a.s).trim():"";}
 function relYear(it){var y=it&&(it.releaseYear||it.t_y||(it.releaseDate&&it.releaseDate.y));y=N(y);return y>1900?y:null;}
 function histOf(it){try{if(typeof stableChartHistory==="function"){var h=A(stableChartHistory(it));if(h.length)return h;}}catch(e){}return A(it&&it.chartHistory);}
 function firstChartYear(it){
-  var h=histOf(it),best=null,i,e,g,u,y;
-  for(i=0;i<h.length;i++){e=h[i];if(!e)continue;g=N(e.global||999);u=N(e.us||999);
-    if(e.inGlobal===true||e.inUS===true||g<=100||u<=100){y=N(e.y);if(y>1900&&(best===null||y<best))best=y;}}
+  var h=histOf(it),best=null,i,e,y;
+  function charted(v){var n=Number(v);return isFinite(n)&&n>=1&&n<=100;}
+  for(i=0;i<h.length;i++){e=h[i];if(!e)continue;
+    if(e.inGlobal===true||e.inUS===true||charted(e.global)||charted(e.us)){y=N(e.y);if(y>1900&&(best===null||y<best))best=y;}}
   if(best===null){var wk=N(it&&(it.chartWeeks||it.usChartWeeks)),p=Math.min(N(it&&it.peakS)||999,N(it&&it.peakB)||999);
     if(wk>0||p<=100)best=relYear(it);}
   return best;
@@ -27088,10 +27119,11 @@ function ledgerOf(key){
   var k=String(key),it=ad0.hofWorld[k];
   if(!it||typeof it!=="object"){
     var h=stableHash(k);
-    it={c:h%8,s:(h>>>3)%5,t:(h>>>6)%10,f:(h>>>9)%14,y0:null,
+     it={c:h%8,s:(h>>>3)%5,t:(h>>>6)%10,f:(h>>>9)%14,h:(h>>>15)%7,y0:null,
         g:BACK_GENRES[(h>>>12)%BACK_GENRES.length]};
     ad0.hofWorld[k]=it;
   }
+   if(it.h===undefined)it.h=(stableHash(k)>>>15)%7;
   return it;
 }
 function ledgerArtistKey(n){return "a:"+String(n==null?"":n);}
@@ -27121,7 +27153,7 @@ function writerMetrics(w,year){
   return {name:String(w&&w.n||""),isMe:false,kind:"writer",works:[],writer:true,
     genres:(l.g?[l.g]:[]),debut:y0,latest:y,firstChart:y0,backstart:y0,
     credits:Number(l.c||0),signs:Number(l.s||0),tours:Number(l.t||0),feats:Number(l.f||0),
-    selfW:0,no1:0,top10:0,weeks:0,dia:0,plat:0,gold:0,aoty:0,soty:0,totalAwd:(String(w&&w.awd||"无")!=="无"?1:0),
+     selfW:0,no1:0,top10:Number(l.h||0),weeks:0,dia:0,plat:0,gold:0,aoty:0,soty:0,totalAwd:(String(w&&w.awd||"无")!=="无"?1:0),
     sk:Number(w&&w.sk||0),hot:Number(w&&w.hot||0),awd:String(w&&w.awd||"无"),
     artAvg:0,bestSpub:0,classic:0,infl:0,stream:0};
 }
@@ -27362,17 +27394,43 @@ var HALLS=[
 ];
 function rotatingIndex(y){return Math.abs((Math.floor(y)-2026))%3;}
 function rotatingName(y){var i=rotatingIndex(y);return i===0?"录音/巡演乐手":(i===1?"词曲作者":"非表演者");}
+function rotatingSlug(y){return ["musicians","songwriters","nonperformers"][rotatingIndex(y)];}
+function serviceYears(m,y){return Math.max(0,Number(y||YEAR())-Number(m&&m.backstart||m&&m.debut||y||YEAR()));}
+function evalRotating(cat,subject,year){
+  var m=subject&&subject.m||{},open=rotatingName(year),lines=[],ok=true,checks=[];
+  function add(label,current,need,meets){var pass=!!meets;if(!pass)ok=false;lines.push({ok:pass,t:label,cur:current,need:need});}
+  lines.push({ok:true,t:"本年度开放子类别："+open,cur:open,need:open});
+  if(open==="录音/巡演乐手"){
+    checks=[{t:"在役 ≥ 15 年",cur:serviceYears(m,year),need:15},{t:"录音/巡演/伴奏合作 ≥ 3",cur:Math.max(Number(m.tours)||0,Number(m.feats)||0),need:3}];
+    add(checks[0].t,checks[0].cur,checks[0].need,checks[0].cur>=checks[0].need);add(checks[1].t,checks[1].cur,checks[1].need,checks[1].cur>=checks[1].need);
+    var peer=Math.max(Number(m.totalAwd)||0,Number(m.infl)>=2?1:0);add("行业口碑：获奖 ≥ 1 项或被 ≥ 2 位后辈引用",peer,1,peer>=1);
+  }else if(open==="词曲作者"){
+    checks=[{t:"创作资历 ≥ 20 年",cur:serviceYears(m,year),need:20},{t:"为他人创作 ≥ 3 首",cur:Number(m.credits)||0,need:3},{t:"乡村热单目录：TOP10 歌曲 ≥ 3 首",cur:Number(m.top10)||0,need:3}];
+    checks.forEach(function(x){add(x.t,x.cur,x.need,x.cur>=x.need);});
+  }else{
+    checks=[{t:"非表演行业资历 ≥ 20 年",cur:serviceYears(m,year),need:20},{t:"为行业创作/签约记录 ≥ 3 项",cur:Math.max(Number(m.credits)||0,Number(m.signs)||0),need:3}];
+    checks.forEach(function(x){add(x.t,x.cur,x.need,x.cur>=x.need);});
+    var standing=Math.max(Number(m.totalAwd)||0,Number(m.signs)>=1?1:0);add("行业声望：获奖或签约履历",standing,1,standing>=1);
+  }
+  return {eligible:ok,blocked:false,lines:lines};
+}
 
 /* ---------------- 6. 判定 ---------------- */
 function subjectArtist(m){return {kind:"artist",id:m.isMe?"player":"npc_"+m.name,label:m.name+(m.isMe?"（你）":""),m:m};}
+function awardTextsForWork(it,artistName){
+  var a=AD(),all=[];if(a&&Array.isArray(a.awd))all=all.concat(a.awd);if(Array.isArray(historyAwards))all=all.concat(historyAwards);
+  var title=String(it&&it.n||""),artist=String(artistName||""),matching=[];
+  all.forEach(function(raw){var text=String(raw||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"');if(title&&text.indexOf(title)>=0&&(!artist||text.indexOf(artist)>=0))matching.push(text);});
+  return {aoty:matching.some(function(s){return /年度专辑|最佳专辑|album of the year|\baoty\b/i.test(s);}),soty:matching.some(function(s){return /年度歌曲|song of the year|\bsoty\b/i.test(s);})};
+}
 function subjectWork(it,artistName,isMe){
   var rel=relYear(it),gens=String(it&&it.gnr||"").split(/[,，、\/|]/).map(function(s){return s.trim();}).filter(function(s){return !!s;});
-  var hs=hardStats(artistName,isMe)||{};
+  var hs=hardStats(artistName,isMe)||{},aw=awardTextsForWork(it,artistName);
   var peak=Math.min(N(it&&it.peakS)||999,N(it&&it.peakB)||999);
   return {kind:"work",id:String(it&&it.id||it&&it.n||""),label:(String(it&&it.n||"·"))+"（"+(isMe?"你":String(artistName||""))+"）",
     name:String(it&&it.n||""),rel:rel,spub:N(it&&it.Spub),peak:peak,genres:gens,
     work:it,isMe:!!isMe,artist:String(artistName||""),
-    aoty:false,soty:false,
+     aoty:aw.aoty,soty:aw.soty,
     _hs:hs};
 }
 function ruleValue(rule,subject,year){
@@ -27388,6 +27446,7 @@ function evalCat(cat,subject,year){
     var g=0;try{g=cat.gate(subject.kind==="work"?subject:subject.m);}catch(e){g=0;}
     if(!g)return {eligible:false,blocked:true,lines:[{ok:false,t:"流派/对象范围不符（本类限定："+gateText(cat)+"）",cur:"-",need:"-"}]};
   }
+  if(cat.rotating)return evalRotating(cat,subject,year);
   for(i=0;i<cat.rules.length;i++){
     var r=cat.rules[i],v=ruleValue(r,subject,year),pass;
     if(r.need===0){pass=true;}
@@ -27435,10 +27494,15 @@ function hofState(){
   return h;
 }
 function keyOf(hallId,catId){return hallId+"|"+catId;}
+function recordKeyFor(hall,cat,year){return keyOf(hall.id,cat.rotating?cat.id+":"+rotatingSlug(year):cat.id);}
+function recordListFor(hof,hall,cat){if(!cat.rotating)return hof.records[keyOf(hall.id,cat.id)]||[];var base=keyOf(hall.id,cat.id),out=[];Object.keys(hof.records||{}).forEach(function(k){if(k===base||k.indexOf(base+":")===0)out=out.concat(A(hof.records[k]));});return out;}
 function recordOf(hof,key){if(!Array.isArray(hof.records[key]))hof.records[key]=[];return hof.records[key];}
 function inductedSubjects(hof,key){var r=hof.records[key]||[],set={};r.forEach(function(x){set[x.id||x.who]=true;});return set;}
 function alreadyInducted(hof,key,subject){
-  var set=inductedSubjects(hof,key);return !!set[subject.id||subject.label];
+  var id=subject.id||subject.label,set=inductedSubjects(hof,key);
+  /* Legacy v1 saves stored every rotating-path inductee under one shared key. */
+  if(String(key).indexOf("country|rotating:")===0){var legacy=inductedSubjects(hof,"country|rotating");if(legacy[id])return true;}
+  return !!set[id];
 }
 function markSubject(subject,hallId,catId,year){
   try{
@@ -27463,13 +27527,13 @@ function settleYear(year){
       if(cat.rotating){/* 轮换类别每年只开一个子类别，见界面提示 */}
       var cands=candidatesFor(cat,year);
       for(var i=0;i<cands.length;i++){
-        var s=cands[i],key=keyOf(h.id,cat.id);
+         var s=cands[i],key=recordKeyFor(h,cat,year),recordCat=cat.rotating?cat.id+":"+rotatingSlug(year):cat.id;
         if(alreadyInducted(hof,key,s))continue;
         var ev=evalCat(cat,s,year);
         if(!ev.eligible)continue;
-        recordOf(hof,key).push({who:s.label,id:s.id||s.label,kind:s.kind,year:year});
-        markSubject(s,h.id,cat.id,year);
-        added.push({hall:h.name,cat:cat.name,who:s.label,year:year});
+         recordOf(hof,key).push({who:s.label,id:s.id||s.label,kind:s.kind,year:year,subcategory:cat.rotating?rotatingName(year):""});
+         markSubject(s,h.id,recordCat,year);
+         added.push({hall:h.name,cat:cat.rotating?cat.name+" · "+rotatingName(year):cat.name,who:s.label,year:year});
       }
     });
   });
@@ -27487,7 +27551,7 @@ function chk(ok){return ok?'<span style="color:#2e7d32;font-weight:700;">✅</sp
 function renderHOF(){
   var box=document.getElementById("hofBody"); if(!box)return;
   var year=YEAR(),hof=hofState()||{records:{},log:[],years:{}};
-  var total=0;HALLS.forEach(function(h){h.cats.forEach(function(c){total+=(hof.records[keyOf(h.id,c.id)]||[]).length;});});
+   var total=Object.keys(hof.records||{}).reduce(function(sum,k){return sum+A(hof.records[k]).length;},0);
   var me=ME();
   var mine=0;var myHofs=(AD()&&Array.isArray(AD().hofSelf))?AD().hofSelf.length:0;
   var html="";
@@ -27526,8 +27590,8 @@ function renderHOF(){
       rows+='</div>';
     });
     if(!rows)rows='<div style="font-size:12px;color:#888;">暂无可用对象（本类数据不足，或尚未产生符合流派的对象）</div>';
-    var recs=hof.records[keyOf(h.id,cat.id)]||[];
-    var recHtml=recs.length?('已入驻 '+recs.length+' 项：'+recs.slice(-8).map(function(x){return E(x.who+"（"+x.year+"）");}).join("、")+(recs.length>8?" …":"") ):"尚无入驻";
+     var recs=recordListFor(hof,h,cat);
+     var recHtml=recs.length?('已入驻 '+recs.length+' 项：'+recs.slice(-8).map(function(x){return E(x.who+"（"+x.year+(x.subcategory?" · "+x.subcategory:"")+"）");}).join("、")+(recs.length>8?" …":"") ):"尚无入驻";
     html+='<div class="card" style="background:#fff;margin-top:10px;">';
     html+='<b style="color:#8a6a16;">'+E(cat.name)+'</b>';
     html+='<div style="font-size:11px;color:#777;line-height:1.7;margin:4px 0 6px;">现实依据：'+E(cat.basis)+'</div>';
@@ -27536,6 +27600,8 @@ function renderHOF(){
     html+='</div>';
   });
   html+='</div>';
+  var business=window.__stockMarket&&typeof window.__stockMarket.businessInfluence==='function'?window.__stockMarket.businessInfluence():null;
+  if(business)html+='<div class="card" style="font-size:11px;line-height:1.7;background:#f7f3ff;border-color:#d8c8ee;"><b>商业影响力（加分素材，不替代音乐成就门槛）</b><br>跨界持股估值 '+E(fmt(business.value))+'G · 成功退出/破产 '+E(fmt(business.exits))+' 次 · 商业压力事件 '+E(fmt(business.stress))+' 次</div>';
   var log=(hof.log||[]).slice(-12).reverse();
   if(log.length)html+='<div class="card" style="background:#fff;"><b class="tg">入驻记录（最近）</b><div style="font-size:12px;line-height:1.8;margin-top:4px;">'+log.map(function(x){return E(String(x));}).join("<br>")+'</div></div>';
   html+='<div style="font-size:11px;color:#999;line-height:1.7;">口径说明：年限一律按游戏内年份计；「乐评分」取本工程的媒体评分（Spub）；「影响力」按本工程规则记录（每位艺人记录至多 3 位同流派、更早发行过作品的灵感来源）；蓝调馆因本工程流派表无「蓝调」，按其最接近的 R&B／灵魂乐归入。世界艺人按自身 id 的稳定哈希约 1/8 定为爵士系，因此世界同样会产出爵士艺人；世界艺人与世界写手的幕后履历（幕后年限、为他人写歌、签约、巡演、合作伴奏）由本层按稳定哈希生成并随存档保存，玩家侧不生成、不覆盖，双方在同一套条件下判定；每年结算一次。</div>';
@@ -27655,7 +27721,8 @@ function N(x){var n=Number(x);return isFinite(n)?n:0;}
 function U(id){return document.getElementById(id);}
 function yNow(){try{return N(time.y)||2026;}catch(e){return 2026;}}
 function weekKey(){try{return N(time.y)+"/"+N(time.m)+"/"+N(time.w);}catch(e){return "-";}}
-function weekNo(){try{return (N(time.y)-2026)*52+(N(time.m)-1)*4+N(time.w)-1;}catch(e){return 0;}}
+/* The game calendar advances four weeks per month, so its financial year is 48 weeks. */
+function weekNo(){try{return (N(time.y)-2026)*48+(N(time.m)-1)*4+N(time.w)-1;}catch(e){return 0;}}
 function clamp(x,a,b){return x<a?a:(x>b?b:x);}
 function hash(s){var h=2166136261,k,s2=String(s==null?"":s);for(k=0;k<s2.length;k++){h^=s2.charCodeAt(k);h=(h*16777619)>>>0;}return h>>>0;}
 function fnum(x){var n=N(x),neg=n<0;n=Math.abs(n);
@@ -27678,19 +27745,19 @@ function D(){var S=ST();return DIFF[(S&&S.mode)||"std"]||DIFF.std;}
    halt 熔断线；floorF/ceilF 相对初始价的硬地板与天花板；drift 常规周漂移 */
 var DEFS=[
  {id:"idx",name:"音乐行业指数ETF",cls:"def",lo:80,hi:150,vol:[0.015,0.040],cap:0.08,halt:0.12,floorF:0.5,ceilF:3,drift:0.0012,
-  div:{per:13,lo:0.06,hi:0.10,lbl:"每季度 6%–10%"},risk:1,ev:["idxNews"],note:"宽基/版权基金单位价量级"},
+  div:{per:12,lo:0.06,hi:0.10,lbl:"每季度 6%–10%"},risk:1,ev:["idxNews"],note:"宽基/版权基金单位价量级"},
  {id:"copy",name:"版权收益基金",cls:"def",lo:50,hi:100,vol:[0.010,0.030],cap:0.07,halt:0.10,floorF:0.5,ceilF:3,drift:0.0010,
-  div:{per:13,lo:0.05,hi:0.08,lbl:"每季度 5%–8%"},risk:1,ev:["copyNews"],note:"版权资产打包"},
+  div:{per:12,lo:0.05,hi:0.08,lbl:"每季度 5%–8%"},risk:1,ev:["copyNews"],note:"版权资产打包"},
  {id:"mmf",name:"货币型基金",cls:"def",lo:1.00,hi:1.10,vol:[0.001,0.003],cap:0.02,halt:0,floorF:0.5,ceilF:3,drift:0.0003,
-  div:{per:13,lo:0.01,hi:0.02,lbl:"每季度 1%–2%"},risk:1,ev:[],note:"接近现金"},
+  div:{per:12,lo:0.01,hi:0.02,lbl:"每季度 1%–2%"},risk:1,ev:[],note:"接近现金"},
  {id:"major",name:"蓝筹厂牌股",cls:"grow",lo:300,hi:600,vol:[0.03,0.08],cap:0.15,halt:0.22,floorF:0.3,ceilF:5,drift:0.0015,
-  div:{per:26,lo:0.02,hi:0.05,lbl:"每半年 2%–5%"},risk:2,ev:["earn","lawsuit","ruling","survey","hof"],note:"国际大厂牌量级"},
+  div:{per:24,lo:0.02,hi:0.05,lbl:"每半年 2%–5%"},risk:2,ev:["earn","lawsuit","ruling","survey","hof"],note:"国际大厂牌量级"},
  {id:"mid",name:"中型厂牌股",cls:"grow",lo:100,hi:250,vol:[0.04,0.10],cap:0.18,halt:0.25,floorF:0.3,ceilF:5,drift:0.0012,
-  div:{per:52,lo:0,hi:0.03,lbl:"每年 0%–3%（视盈利）"},risk:2,ev:["earn","lawsuit","ruling","survey","hof"],note:"中型独立厂牌"},
+  div:{per:48,lo:0,hi:0.03,lbl:"每年 0%–3%（视盈利）"},risk:2,ev:["earn","lawsuit","ruling","survey","hof"],note:"中型独立厂牌"},
  {id:"stream",name:"流媒体平台股",cls:"grow",lo:250,hi:500,vol:[0.03,0.09],cap:0.15,halt:0.22,floorF:0.3,ceilF:5,drift:0.0018,
   div:null,risk:2,ev:["earn","lawsuit","ruling","survey"],note:"平台量级"},
  {id:"live",name:"演出/场馆股",cls:"grow",lo:80,hi:180,vol:[0.04,0.11],cap:0.18,halt:0.25,floorF:0.3,ceilF:5,drift:0.0010,
-  div:{per:13,lo:0.01,hi:0.03,lbl:"每季度小型分红"},risk:2,ev:["earn","lawsuit","ruling"],note:"巡演/场馆运营商"},
+  div:{per:12,lo:0.01,hi:0.03,lbl:"每季度小型分红"},risk:2,ev:["earn","lawsuit","ruling"],note:"巡演/场馆运营商"},
  {id:"royalty",name:"艺人收益权凭证",cls:"high",lo:5,hi:30,vol:[0.05,0.15],cap:0.20,halt:0.25,floorF:0,ceilF:10,drift:0,
   div:null,risk:3,ev:["royaltySettle","scandal","hof"],note:"单艺人收入分成凭证"},
  {id:"album",name:"专辑项目股",cls:"high",lo:10,hi:50,vol:[0.08,0.20],cap:0.25,halt:0.30,floorF:0,ceilF:10,drift:0,
@@ -27698,29 +27765,55 @@ var DEFS=[
  {id:"tour",name:"巡演项目股",cls:"high",lo:10,hi:50,vol:[0.08,0.20],cap:0.25,halt:0.30,floorF:0,ceilF:10,drift:0,
   div:null,risk:4,ev:["projTour"],note:"单项目融资单位"},
  {id:"brand",name:"跨界品牌股",cls:"high",lo:20,hi:120,vol:[0.05,0.18],cap:0.20,halt:0.25,floorF:0,ceilF:10,drift:0,
-  div:{per:52,lo:0,hi:0.04,lbl:"每年 0%–4%（品牌盈利时）"},risk:4,ev:["brand"],note:"名人品牌早期估值差异大"}
+  div:{per:48,lo:0,hi:0.04,lbl:"每年 0%–4%（品牌盈利时）"},risk:4,ev:["brand"],note:"名人品牌早期估值差异大"}
 ];
 function defOf(id){var i;for(i=0;i<DEFS.length;i++)if(DEFS[i].id===id)return DEFS[i];return null;}
 
 /* ---------- 3. 存档子树 ---------- */
 function ST(){
-  var a=AD(); if(!a)return null;
+  var a=AD(); if(!a||!a.r)return null;
   if(!a.stock||typeof a.stock!=="object")a.stock={v:1};
   var s=a.stock;
+  if(s.startYear===undefined||s.startYear===null)s.startYear=N(s.booted)?2026:yNow();
   if(!s.mode)s.mode="std";
   if(!s.inst||typeof s.inst!=="object")s.inst={};
   if(!s.hold||typeof s.hold!=="object")s.hold={};
   if(!Array.isArray(s.log))s.log=[];
   if(!Array.isArray(s.events))s.events=[];
-  if(!s.auto||typeof s.auto!=="object")s.auto={dip:false,stop:false,dipAmt:2000,pending:[]};
+  if(!s.auto||typeof s.auto!=="object")s.auto={dip:false,stop:false,manager:false,reinvest:false,dipAmt:2000,stopPct:0.25,pending:[]};
+  if(s.auto.manager===undefined)s.auto.manager=false;
+  if(s.auto.dipAmt===undefined)s.auto.dipAmt=2000;
+  if(s.auto.stopPct===undefined)s.auto.stopPct=0.25;
+  if(s.auto.reinvest===undefined)s.auto.reinvest=false;
   if(!Array.isArray(s.auto.pending))s.auto.pending=[];
   if(!s.pledge||typeof s.pledge!=="object")s.pledge={principal:0,outstanding:0,weekAcc:0,rate:0.05};
   if(!s.cross||typeof s.cross!=="object")s.cross={};
   if(!s.equity||typeof s.equity!=="object")s.equity={};
   if(!s.proj||typeof s.proj!=="object")s.proj={};
   if(!s.stats||typeof s.stats!=="object")s.stats={realized:0,dividend:0,fee:0,tax:0,event:0,normal:0};
+  if(!isFinite(Number(s.stats.event)))s.stats.event=0;
+  if(!isFinite(Number(s.stats.normal)))s.stats.normal=0;
   if(!s.ledger||typeof s.ledger!=="object")s.ledger={};
-  if(!s.seen)  s.seen=weekNo();
+  if(s.calendarVersion===undefined){
+    if(s.seen!==undefined&&s.seen!==null){
+      var delta=(yNow()-2026)*4;
+      function shiftWeek(value){return N(value)-delta;}
+      s.seen=shiftWeek(s.seen);
+      if(s.auto&&Array.isArray(s.auto.pending))s.auto.pending.forEach(function(x){if(x&&x.week!==undefined)x.week=shiftWeek(x.week);});
+      if(s.auto&&s.auto.lastWeek!==undefined)s.auto.lastWeek=shiftWeek(s.auto.lastWeek);
+      if(s.cross&&N(s.cross.prWeek)>0)s.cross.prWeek=shiftWeek(s.cross.prWeek);
+      if(s.proj&&Array.isArray(s.proj.list))s.proj.list.forEach(function(x){if(x&&x.week!==undefined)x.week=shiftWeek(x.week);});
+      if(s.ma&&Array.isArray(s.ma.list))s.ma.list.forEach(function(x){if(x&&x.week!==undefined)x.week=shiftWeek(x.week);});
+      if(s.pool)Object.keys(s.pool).forEach(function(k){if(s.pool[k]&&s.pool[k].week!==undefined)s.pool[k].week=shiftWeek(s.pool[k].week);});
+      if(Array.isArray(s.ar))s.ar.forEach(function(x){if(x&&x.w!==undefined)x.w=shiftWeek(x.w);});
+      if(s.short)Object.keys(s.short).forEach(function(k){if(s.short[k]&&s.short[k].week!==undefined)s.short[k].week=shiftWeek(s.short[k].week);});
+      if(s.inst)Object.keys(s.inst).forEach(function(k){var x=s.inst[k];if(!x)return;if(N(x.legendUntil)>0)x.legendUntil=shiftWeek(x.legendUntil);if(Array.isArray(x.lead))x.lead.forEach(function(l){if(l&&l.w!==undefined)l.w=shiftWeek(l.w);});});
+      if(s.flags&&N(s.flags.legend)>0)s.flags.legend=shiftWeek(s.flags.legend);
+      if(s.hold)Object.keys(s.hold).forEach(function(k){var h=s.hold[k];if(!h)return;if(h.holdFromWeek!==undefined)h.holdFromWeek=shiftWeek(h.holdFromWeek);else h.holdFromWeek=weekNo()-N(h.w||0);if(h.dividendEligibleAfter!==undefined)h.dividendEligibleAfter=shiftWeek(h.dividendEligibleAfter);});
+    }
+    s.calendarVersion=2;
+  }
+  if(s.seen===undefined||s.seen===null)s.seen=weekNo();
   if(!s.booted)s.booted=0;
   return s;
 }
@@ -27750,7 +27843,17 @@ function setCash(v){var a=AD();if(!a)return; var S=ST();
   if(S&&S.stats)S.stats.cashFlow=N(S.stats.cashFlow)+(N(v)-N(a.m));
   a.m=v; try{if(typeof updAttr==="function")updAttr();}catch(e){}}
 function mktValue(){var t=0;i2();function i2(){var i;for(i=0;i<DEFS.length;i++)t+=holdVal(DEFS[i].id);}return t;}
-function totalAssets(){return cash()+mktValue()+N(ST()&&ST().cross&&ST().cross.value)+N(ST()&&ST().pledge&&ST().pledge.outstanding);}
+function totalAssets(){
+  var S=ST();if(!S)return 0;
+  var pending=0,projectValue=0,poolValue=0,receivables=0,acquired=0,i;
+  for(i=0;i<(S.auto.pending||[]).length;i++){var p=S.auto.pending[i];if(!p)continue;if(p.kind==="buy")pending+=N(p.sh)*N(px(p.id));else if(p.kind==="sell")pending+=N(p.amount);}
+  for(i=0;i<((S.proj&&S.proj.list)||[]).length;i++){var q=S.proj.list[i];if(q&&!q.settled)projectValue+=N(q.mineSh)*N(q.open);}
+  for(var k in (S.pool||{}))if(S.pool[k])poolValue+=N(S.pool[k].cost);
+  for(i=0;i<(S.ar||[]).length;i++)receivables+=N(S.ar[i]&&S.ar[i].amt);
+  for(i=0;i<((S.ma&&S.ma.list)||[]).length;i++)acquired+=N(S.ma.list[i]&&S.ma.list[i].price);
+  var liabilities=N(S.pledge&&S.pledge.outstanding)+N(S.margin&&S.margin.debt);
+  return Math.max(0,cash()+mktValue()+crossValue()+pending+projectValue+poolValue+receivables+acquired-liabilities);
+}
 window.__stockMarket={version:"stock_v1",DEFS:function(){return DEFS;},DIFF:function(){return DIFF;},
   state:ST,inst:INS,px:px,hold:holdSh,cash:cash,total:totalAssets,fmt:fnum,log:logLine};
 
@@ -27764,14 +27867,15 @@ function rollEvent(d,it){
   /* 返回 {mag, name, tab}；tab=0 事件不计入常规统计 */
   var id=d.id, w=weekNo()+1, ch;
   if(it.cd>0){it.cd--; return null;}
-  if(d.ev.indexOf("earn")>=0 && w%13===0 && Math.random()<0.6){
+  if(d.ev.indexOf("earn")>=0 && w%12===0 && d.earnQuarter!==weekKey() && Math.random()<0.6){
+    d.earnQuarter=weekKey();
     var bad=Math.random()<0.55, mag=bad?-(0.10+Math.random()*0.08):(0.08+Math.random()*0.07);
     return {mag:mag,name:bad?"财报大幅偏离预期":"财报超预期/指标加速"};
   }
   ch=Math.random();
   if(d.ev.indexOf("lawsuit")>=0 && ch<0.02){ schedLead(it,"lawsuit"); return null; }
-  if(d.ev.indexOf("ruling")>=0 && ch<0.02){ schedLead(it,"ruling"); return null; }
-  if(d.ev.indexOf("survey")>=0 && ch<0.026 && ch>=0.02){
+  if(d.ev.indexOf("ruling")>=0 && ch<0.04 && ch>=0.02){ schedLead(it,"ruling"); return null; }
+  if(d.ev.indexOf("survey")>=0 && ch<0.066 && ch>=0.04){
     var m=-(0.04+Math.random()*0.04)*(d.cls==="grow"&&d.id!=="stream"?0.7:1);
     return {mag:m,name:"版权/艺人相关调查"};
   }
@@ -27792,8 +27896,8 @@ function takeLead(it){
 }
 function stepWeek(){
   var S=ST(); if(!S)return;
-  var cashStart=cash(), flowMark=N(S.stats.cashFlowMark);
-  var cfg=D(), rows=allIns(), q=(weekNo()+1)%13===0, i;
+  var cashStart=cash(), flowMark=N(S.stats.cashFlowMark),weekEventMark=N(S.stats.event),weekNormalMark=N(S.stats.normal);
+  var cfg=D(), rows=allIns(), i;
   S.stats.weeks=N(S.stats.weeks)+1;
   for(i=0;i<rows.length;i++){
     var d=rows[i].d, it=rows[i].i, id=rows[i].id; it._id=id;
@@ -27810,38 +27914,38 @@ function stepWeek(){
     var mv=(signBias(d.drift)?mag:-mag)+lg;
     if(N(it.support)>0){ mv=mag*0.6; it.support=N(it.support)-1; }   /* 硬地板支撑期：偏上行且不越上限 */
     mv=clamp(mv,-N(d.cap),N(d.cap));
-    var ev=takeLead(it)||rollEvent(d,it);
+    var ev=takeLead(it)||rollEvent(d,it),eventOccurred=!!ev;
     var evMag=(it.hofQ&&it.hofQ.length)?it.hofQ.shift():0;
     if(evMag&&!ev){ ev={name:"名人堂入驻·永久估值重估",mag:evMag}; }
-    if(ev){ evMag=N(ev.mag); it.cd=4+Math.floor(Math.random()*3); it.flag=ev.name;
+    if(ev){ eventOccurred=true;evMag=N(ev.mag); it.cd=4+Math.floor(Math.random()*3); it.flag=ev.name;
       addEvent({tab:1,name:ev.name,inst:id,mag:evMag});
       S.stats.event=N(S.stats.event)+1;
     }
     var total=clamp(mv+evMag,-N(d.cap),N(d.cap));
     if(ev&&evMag===0)ev=null;
-    if(!ev){ it.flag=""; it.stat.n++; S.stats.normal=N(S.stats.normal)+1; } else { it.stat.e++; }
     var prevP=N(it.price);
     var np=prevP*(1+total);
     /* 硬地板：价格停在硬地板，随后进入受支撑的缓慢回升（回升同样不越过单周上限） */
-    var f=N(d.floorF)>0?N(it.base)*N(d.floorF):0;
-    var evStruct=0;
+    var f=N(d.floorF)>0?N(it.base)*N(d.floorF):0,ceil=N(it.base)*N(d.ceilF),evStruct=0;
+    /* First 30 weeks' index drawdowns are partly absorbed by the stability fund. */
+    if(id==="idx"&&N(S.stats.weeks)<=N(cfg.protect)&&np<prevP){np=prevP-(prevP-np)*0.5;evStruct=1;addEvent({tab:1,name:"新手保护：指数ETF跌幅由稳定基金分担一半",inst:id,mag:0});}
     if(f>0&&np<=f){ np=f; evStruct=1; it.support=6; addEvent({tab:1,name:"触及硬地板→稳定基金入场托底",inst:id,mag:0}); }
     /* 新手保护期内，高波动层不开放退市 */
     if(N(d.floorF)===0&&np<0.05){
-      var prot=N(S.booted) < cfg.protect;
+      var prot=N(S.stats.weeks) <= N(cfg.protect);
       if(prot){ np=Math.max(prevP*(1-N(d.cap)),Math.min(N(it.base)*0.10,prevP)); evStruct=1; addEvent({tab:1,name:"新手保护：暂不开放退市",inst:id,mag:0}); }
       else{ np=0; }
     }
+    if(ceil>0&&np>=ceil){if(np>ceil){np=ceil;evStruct=1;addEvent({tab:1,name:"估值触及硬天花板，价格封顶",inst:id,mag:0});}if(!it.overheat){it.overheat=1;evStruct=1;addEvent({tab:1,name:"估值过热警告",inst:id,mag:0});}}
     it.price=Math.max(0,np);
     /* 策划案 §4.1：单周涨跌上限是硬天花板，任何事件（含结构性调整）都不能突破；
        唯一例外是高波动层归零退市，它是终态、单独记录 */
     if(prevP<=0)prevP=N(it.open)||1;   /* 退市/异常后以开盘价为基准，避免无基准跳变 */
     if(prevP>0){ var ch=(it.price-prevP)/prevP;
       if(ch>N(d.cap))it.price=prevP*(1+N(d.cap));
-      else if(ch<-N(d.cap)&&it.price>0){ it.price=prevP*(1-N(d.cap)); addEvent({tab:1,name:"单周跌幅触及硬上限（跌停）",inst:id,mag:-N(d.cap)}); } }
-    /* 天花板 + 过热警告 */
-    var ceil=N(it.base)*N(d.ceilF);
-    if(N(it.price)>=ceil&&!it.overheat){ it.overheat=1; addEvent({tab:1,name:"估值过热警告",inst:id,mag:0}); }
+      else if(ch<-N(d.cap)&&it.price>0){ it.price=prevP*(1-N(d.cap));evStruct=1;addEvent({tab:1,name:"单周跌幅触及硬上限（跌停）",inst:id,mag:-N(d.cap)}); } }
+    if(eventOccurred||evStruct){it.stat.e++;if(!eventOccurred)S.stats.event=N(S.stats.event)+1;if(!it.flag)it.flag="结构性事件";}
+    else{it.flag="";it.stat.n++;S.stats.normal=N(S.stats.normal)+1;}
     if(N(d.halt)>0&&it.hist.length>=5){
       var q0=it.hist[it.hist.length-5], q1=it.hist[it.hist.length-1];
       if(q0>0&&(q1-q0)/q0<=-N(d.halt)){ it.halt=1; addEvent({tab:1,name:"触发熔断：下周停牌、随后按事件影响重新定价",inst:id,mag:0}); }
@@ -27867,6 +27971,7 @@ function stepWeek(){
   autoRun();
   S.auto.lastWeek=weekNo();
   var stockFlow=N(S.stats.cashFlow)-flowMark; S.stats.cashFlowMark=N(S.stats.cashFlow);
+  S.stats.lastWeekEvent=N(S.stats.event)-weekEventMark;S.stats.lastWeekNormal=N(S.stats.normal)-weekNormalMark;
   var biz=(cash()-cashStart)-stockFlow;
   if(biz>0)S.stats.bizIncome=N(S.stats.bizIncome)+biz;
 }
@@ -27875,22 +27980,28 @@ function springBack(){
   var prev=it.hist[it.hist.length-2],cur=it.price;
   if(prev>0&&(cur-prev)/prev<=-cfg.stabilize){
     it.price=prev*(1-cfg.stabilize*0.5);
+    it.hist[it.hist.length-1]=Math.round(it.price*1000)/1000;
+    it.stat.e=N(it.stat.e)+1;S.stats.event=N(S.stats.event)+1;it.flag="稳定基金托底";
     addEvent({tab:1,name:"市场稳定基金回购托底（指数）",inst:"idx",mag:0});
   }
 }
 function IT_DIV(id,d,it){
-  var S=ST(); if(!S||!d.div)return;
+  var S=ST(); if(!S)return;
+  var hofRoyalty=id==="royalty"&&N(it.hofDivBonus)>0,period=d.div?N(d.div.per):(hofRoyalty?12:0);
+  if(period<=0)return;
   it.divAcc=N(it.divAcc)+1;
-  if(it.divAcc<N(d.div.per))return;
+  if(it.divAcc<period)return;
   it.divAcc=0;
   var h=S.hold[id],sh=h?N(h.sh):0;
   if(sh<=0)return;
-  if(N(h.w||0)<Math.min(N(d.div.per),13))return;      /* 持有满季 */
-  var annual=N(d.div.lo)+Math.random()*Math.max(0,N(d.div.hi)-N(d.div.lo));
-  var gross=sh*N(it.price)*(annual*N(d.div.per)/52);   /* 每期分红 = 年化率 × 期数/52 */
+  if(N(h.holdFromWeek||0)+Math.min(period,12)>weekNo())return;      /* 买入后至少持有一季 */
+  if(N(h.dividendEligibleAfter||0)>weekNo())return;
+  var low=d.div?N(d.div.lo):0.10,high=d.div?N(d.div.hi):0.16;
+  var annual=N(low)+Math.random()*Math.max(0,N(high)-N(low))+N(it.hofDivBonus);
+  var gross=sh*N(it.price)*(annual*period/48);   /* 游戏年为 48 周：每期分红 = 年化率 × 期数/48 */
   if(gross<=0)return;
   var cfg=D(),tax=gross*N(cfg.divTax),net=gross-tax,rein=(S.auto&&S.auto.reinvest);
-  if(rein){ var add=net/N(it.price); S.hold[id]={sh:sh+add,cost:N(h.cost)+net,w:N(h.w)}; }
+  if(rein){ var add=net/N(it.price); S.hold[id]={sh:sh+add,cost:N(h.cost)+net,w:N(h.w),holdFromWeek:N(h.holdFromWeek)||weekNo(),dividendEligibleAfter:weekNo()+period}; }
   else { var d20=arPush("分红 "+d.name,net); setCash(cash()+net-d20); }
   S.stats.dividend=N(S.stats.dividend)+net; S.stats.tax=N(S.stats.tax)+tax;
   addEvent({tab:1,name:"分红派发 "+d.name+" "+fnum(net)+"G"+(rein?"（自动再投资）":""),inst:id,mag:0});
@@ -27907,7 +28018,7 @@ function priceWithSlip(id,buying){
   var slip=cfg.slipLo+Math.random()*(cfg.slipHi-cfg.slipLo);
   return N(it.price)*(buying?(1+slip):(1-slip));
 }
-function posCapOk(id,addVal){var cfg=D(),tot=totalAssets();return (holdVal(id)+addVal)<=tot*N(cfg.posCap)+1e-6;}
+function posCapOk(id,addVal){var cfg=D(),tot=totalAssets(),pending=0,S=ST();(S&&S.auto&&S.auto.pending||[]).forEach(function(p){if(p&&p.kind==="buy"&&String(p.id)===String(id))pending+=N(p.sh)*N(px(id));});return (holdVal(id)+pending+addVal)<=tot*N(cfg.posCap)+1e-6;}
 function tradeCapOk(amount){var cfg=D();return amount<=totalAssets()*N(cfg.trdCap)+1e-6;}
 function buy(id,amount,opt){
   var S=ST(),cfg=D(),d=defOf(id),it=INS(id);
@@ -27915,7 +28026,7 @@ function buy(id,amount,opt){
   if(!S||!d||!it)return {ok:false,msg:"标的不存在"};
   if(N(it.halt)>0)return {ok:false,msg:"该股本周停牌，暂停交易"};
   if(it.dead)return {ok:false,msg:"该标的已退市"};
-  if(N(weekNo())<N(cfg.protect)&&d.cls==="high"&&cfg.highLock)return {ok:false,msg:"新手保护期内高波动层锁定（还需 "+(N(cfg.protect)-N(weekNo()))+" 周）"};
+  if(N(S.stats.weeks)<N(cfg.protect)&&d.cls==="high"&&cfg.highLock)return {ok:false,msg:"新手保护期内高波动层锁定（还需 "+(N(cfg.protect)-N(S.stats.weeks))+" 周）"};
   if(d.cls==="high"&&!opt.confirmed&&!S.riskOk&&!S.riskOk2)return {ok:false,needConfirm:true,msg:"高波动标的需二次确认"};
   amount=Math.min(N(amount),cash());
   if(amount<=0)return {ok:false,msg:"资金不足"};
@@ -27925,11 +28036,11 @@ function buy(id,amount,opt){
   var fee=amount*N(cfg.fee)*(id==="idx"?0.5:1);
   var sh=(amount-fee)/p;
   if(!posCapOk(id,sh*p))return {ok:false,msg:"超过单只持仓上限（总资产 "+Math.round(N(cfg.posCap)*100)+"%）"};
-  var h=S.hold[id]||{sh:0,cost:0,w:0};
+  var h=S.hold[id]||{sh:0,cost:0,w:0,holdFromWeek:weekNo(),dividendEligibleAfter:weekNo()+12};
   if(N(cfg.settle.substr(1,1))===1&&cfg.settle==="T+1"){ /* T+1：下周才到账 */
-    S.auto.pending.push({kind:"buy",id:id,sh:sh,week:weekNo()+1});
+    S.auto.pending.push({kind:"buy",id:id,sh:sh,cost:N(amount),week:weekNo()+1,dividendEligibleAfter:weekNo()+13});
   }else{
-    h.sh=N(h.sh)+sh; h.cost=N(h.cost)+N(amount);
+    h.sh=N(h.sh)+sh; h.cost=N(h.cost)+N(amount);if(!N(h.holdFromWeek))h.holdFromWeek=weekNo()+1;h.dividendEligibleAfter=Math.max(N(h.dividendEligibleAfter),weekNo()+12);
     S.hold[id]=h;
   }
   setCash(cash()-N(amount));
@@ -27951,12 +28062,13 @@ function sell(id,shares,opt){
   var gain=gross-fee-basis, tax=gain>0?gain*N(cfg.cgt):0;
   var net=gross-fee-tax;
   var left=Math.max(0,N(h.sh)-shares);
-  S.hold[id]={sh:left,cost:left>0?N(h.cost)-basis:0,w:N(h.w)};
-  setCash(cash()+net);
+  S.hold[id]={sh:left,cost:left>0?N(h.cost)-basis:0,w:N(h.w),holdFromWeek:N(h.holdFromWeek)||weekNo(),dividendEligibleAfter:N(h.dividendEligibleAfter)||weekNo()};
+  if(cfg.settle==="T+1")S.auto.pending.push({kind:"sell",id:id,amount:net,week:weekNo()+1});
+  else setCash(cash()+net);
   S.stats.fee=N(S.stats.fee)+fee; S.stats.tax=N(S.stats.tax)+tax;
   S.stats.realized=N(S.stats.realized)+gain;
   logLine("卖出 "+d.name+" 变现 "+fnum(net)+"G"+(gain>0?"（利得 "+fnum(gain)+"，税 "+fnum(tax)+"G）":"（亏损 "+fnum(gain)+"）"));
-  return {ok:true,gross:gross,net:net,gain:gain,msg:"已成交"};
+  return {ok:true,gross:gross,net:net,gain:gain,msg:cfg.settle==="T+1"?"已成交，卖出款项下周到账":"已成交"};
 }
 function settlePending(){
   var S=ST(); if(!S)return;
@@ -27964,14 +28076,15 @@ function settlePending(){
   for(i=list.length-1;i>=0;i--){
     if(N(list[i].week)<=w){
       var e=list[i];
-      if(e.kind==="buy"){ var h=S.hold[e.id]||{sh:0,cost:0,w:0}; h.sh=N(h.sh)+N(e.sh); S.hold[e.id]=h; }
+      if(e.kind==="buy"){ var h=S.hold[e.id]||{sh:0,cost:0,w:0,holdFromWeek:weekNo(),dividendEligibleAfter:N(e.dividendEligibleAfter)||weekNo()+12}; h.sh=N(h.sh)+N(e.sh); h.cost=N(h.cost)+N(e.cost);h.holdFromWeek=N(h.holdFromWeek)||weekNo();h.dividendEligibleAfter=Math.max(N(h.dividendEligibleAfter),N(e.dividendEligibleAfter)||weekNo()+12); S.hold[e.id]=h; }
+      else if(e.kind==="sell")setCash(cash()+N(e.amount));
       list.splice(i,1);
     }
   }
 }
 function tickHoldWeeks(){
   var S=ST(),i; if(!S)return;
-  for(i=0;i<DEFS.length;i++){ var h=S.hold[DEFS[i].id]; if(h&&N(h.sh)>0)h.w=N(h.w)+1; }
+  for(i=0;i<DEFS.length;i++){ var h=S.hold[DEFS[i].id]; if(h&&N(h.sh)>0&&N(h.holdFromWeek)<=weekNo())h.w=N(h.w)+1; }
 }
 
 /* ---------- 6. 质押贷款 ---------- */
@@ -28003,7 +28116,7 @@ function repay(amount){
 function pledgeWeek(){
   var S=ST(),cfg=D(); if(!S)return;
   var out=N(S.pledge.outstanding); if(out<=0)return;
-  var intr=out*0.05/52; S.pledge.outstanding=out+intr; S.stats.fee=N(S.stats.fee)+intr;
+  var intr=out*0.05/48; S.pledge.outstanding=out+intr; S.stats.fee=N(S.stats.fee)+intr;
   var id=S.pledge.id,col=holdVal(id||"idx");
   if(id&&col>0&&col<N(S.pledge.outstanding)*1.2){
     /* 追保：先提示，连续两周不足则强平 */
@@ -28029,10 +28142,10 @@ function autoRun(){
     for(i=0;i<DEFS.length;i++){
       var id=DEFS[i].id,h=S.hold[id]; if(!h||N(h.sh)<=0||N(h.cost)<=0)continue;
       var cur=holdVal(id),ratio=cur/N(h.cost);
-      if(ratio<=0.75){ sell(id,N(h.sh),{noCap:true}); addEvent({tab:1,name:"自动止损触发："+DEFS[i].name,inst:id,mag:0}); }
+       if(ratio<=1-clamp(N(S.auto.stopPct)||0.25,0.05,0.90)){ sell(id,N(h.sh),{noCap:true}); addEvent({tab:1,name:"自动止损触发："+DEFS[i].name,inst:id,mag:0}); }
     }
   }
-  if(S.auto.manager&&(weekNo()+1)%52===0)rebalance();
+  if(S.auto.manager&&(weekNo()+1)%48===0)rebalance();
   pledgeWeek();
 }
 function targetWeights(){return {def:0.5,grow:0.4,high:0.1};}
@@ -28049,18 +28162,20 @@ function rebalance(){
 }
 function tick(){
   var S=ST(); if(!S)return;
+  var oldBooted=N(S.booted);
   if(N(S.booted)===0){ grant(); }
   /* 补周：读档或跨周时把漏掉的周补齐 */
   var w=weekNo(),guard=0;
   while(N(S.seen)<w&&guard<80){ S.seen=N(S.seen)+1; stepWeek(); guard++; }
   if(N(S.seen)>w)S.seen=w;
+  if(guard>0||oldBooted===0)SAVE();
 }
 function grant(){
   var S=ST(); if(!S)return;
-  S.booted=1; S.seen=weekNo();
+  S.booted=1; S.startYear=N(S.startYear)||yNow(); S.seen=weekNo();
   var it=INS("idx"); if(it){
-    var sh=10000/N(it.price);
-    S.hold.idx={sh:sh,cost:10000,w:0};
+     var sh=(10000-D().fee*5000)/N(it.price);
+    S.hold.idx={sh:sh,cost:10000,w:0,holdFromWeek:weekNo()};
     logLine("新手赠送：音乐行业指数ETF "+fnum(10000)+"G（按开盘价折算）");
   }
 }
@@ -28085,13 +28200,14 @@ function applyHofReprice(n){
     var mag=(0.10+Math.random()*0.10)*Math.min(2,n);      /* +10%~20% */
     it.hofQ=(it.hofQ||[]); it.hofQ.push(mag/2); it.hofQ.push(mag/2);   /* 拆两周落地，逐周不超硬上限 */
     it.volLvl=Math.min(3,N(it.volLvl||0)+1);              /* 基准波动率永久下调一档 */
+    it.hofDivBonus=Math.min(0.20,N(it.hofDivBonus)+0.02*Math.min(2,n)); /* 名人堂履历提高年化派息，上限 +20% */
     it.flag="名人堂入驻·永久估值重估";
     addEvent({tab:1,name:"名人堂入驻·永久估值重估（"+d.name+" "+fpct(mag)+"）",inst:d.id,mag:mag});
   }
 }
 function volScale(it){ return N(it.volLvl)>0 ? Math.pow(0.8,N(it.volLvl)) : 1; }
 window.__stockMarket={
-  version:"stock_v1b",
+  version:"stock_v2",
   DEFS:function(){return DEFS;},DIFF:function(){return DIFF;},
   state:ST,inst:INS,px:px,hold:holdSh,cash:cash,total:totalAssets,
   mktValue:mktValue,tick:tick,stepWeek:stepWeek,buy:buy,sell:sell,
@@ -28191,7 +28307,7 @@ function crossWeek(){
   }
   /* 顾问年金 */
   var total=0;
-  for(i=0;i<S.cross.list.length;i++){ if(S.cross.list[i].status==="acq"&&N(S.cross.list[i].annuity)>0)total+=N(S.cross.list[i].annuity)/52; }
+  for(i=0;i<S.cross.list.length;i++){ if(S.cross.list[i].status==="acq"&&N(S.cross.list[i].annuity)>0)total+=N(S.cross.list[i].annuity)/48; }
   if(total>0)setCash(cash()+total);
   S.cross.value=crossValue();
   /* 公关修复窗口 */
@@ -28292,24 +28408,27 @@ function settleProjects(){
 /* ---------- 11. 名人堂 ETF 与传奇指数 ---------- */
 function ensureHofEtf(){
   var S=ST(); if(!S)return;
-  if(S.flags&&S.flags.hofEtf)return;
+  var exists=DEFS.some(function(d){return d.id==="hofetf";});
+  if(S.flags&&S.flags.hofEtf&&exists){INS("hofetf");return;}
   var n=0,H=window.__hallOfFame;
   try{ var rec=H?H.inducted():{}; for(var k in rec)if(rec[k]&&rec[k].length)n++; }catch(e){ n=0; }
-  if(n<=0)return;
+  if(n<=0&&!(S.flags&&S.flags.hofEtf))return;
   S.flags=S.flags||{}; S.flags.hofEtf=1;
-  DEFS.push({id:"hofetf",name:"名人堂ETF",cls:"def",lo:100,hi:200,vol:[0.008,0.020],cap:0.05,halt:0,
-    floorF:0.5,ceilF:4,drift:0.0016,div:{per:13,lo:0.02,hi:0.05,lbl:"每季度 2%–5%"},risk:1,ev:["idxNews"],
+  if(!exists)DEFS.push({id:"hofetf",name:"名人堂ETF",cls:"def",lo:100,hi:200,vol:[0.008,0.020],cap:0.05,halt:0,
+    floorF:0.5,ceilF:4,drift:0.0016,div:{per:12,lo:0.02,hi:0.05,lbl:"每季度 2%–5%"},risk:1,ev:["idxNews"],
     note:"只包含有名人堂艺人的厂牌与版权资产（被动资金流入）",hof:true});
   INS("hofetf");
   logLine("解锁新标的：名人堂ETF（只含有名人堂艺人的厂牌/版权资产）");
 }
 function legendIndex(){
   var S=ST(); if(!S)return 0;
-  var a=AD(),n=0,list=(a&&Array.isArray(a.hof&&a.hof.records))?[]:[];
+  S.flags=S.flags||{};
+  var a=AD(),n=0,playerHall=!!(a&&Array.isArray(a.hofSelf)&&a.hofSelf.length),owned=0;
   var H=window.__hallOfFame;
-  try{ var rec=H?H.inducted():{}; for(var k in rec){ if(String(k).indexOf("|")>=0&&rec[k]&&rec[k].length){ n+=rec[k].filter(function(x){return String(x.who||"").indexOf("（你）")>=0||true;}).length; } } }catch(e){}
-  var owned=(a&&Array.isArray(a.customCompanies))?a.customCompanies.length:0;
-  if(n>=2&&owned>=1&&!S.flags.legend){
+  try{ var rec=H?H.inducted():{}; for(var k in rec){ if(String(k).indexOf("|")>=0&&rec[k]&&rec[k].length)n+=rec[k].length; } }catch(e){}
+  var companies=(a&&Array.isArray(a.customCompanies)?a.customCompanies:[]).concat(a&&Array.isArray(a.ownedCompanies)?a.ownedCompanies:[]),ownedIds={};
+  companies.forEach(function(c,i){if(!c||c.owner==="npc")return;ownedIds[String(c.id||c.name||i)]=1;});owned=Object.keys(ownedIds).length;
+  if(n>=2&&playerHall&&owned>=1&&!S.flags.legend){
     S.flags.legend=weekNo()+8;
     var it=INS("idx"); if(it)it.legendUntil=S.flags.legend;
     addEvent({tab:1,name:"你的厂牌纳入「传奇指数」：被动资金流入（8 周）",inst:"idx",mag:0});
@@ -28354,9 +28473,12 @@ function headHTML(){
    +'<span>累计股票收入 <b class="tg">'+fnum(inc)+'G</b>（实测占资金流 '+pct.toFixed(1)+'%，其中经营收入 '+fnum(biz)+'G）</span>'
    +'<span>负债 <b class="tg">'+fnum(S.pledge.outstanding)+'G</b></span>'
    +'<span>难度 '+(['std','easy','hard'].map(function(k){return '<button onclick="__stockMarket.uiMode(\''+k+'\')" style="font-size:11px;padding:1px 5px;'+(cfg.key===k?'background:#1565c0;color:#fff;':'')+'">'+DIFF[k].name+'</button>';}).join(" "))+'</span>'
-   +'<span>自动：<button onclick="__stockMarket.uiAuto(\'dip\')" style="font-size:11px;padding:1px 5px;'+(S.auto.dip?'background:#2e7d32;color:#fff;':'')+'">一键定投</button> '
-   +'<button onclick="__stockMarket.uiAuto(\'stop\')" style="font-size:11px;padding:1px 5px;'+(S.auto.stop?'background:#c62828;color:#fff;':'')+'">自动止损</button> '
-   +'<button onclick="__stockMarket.uiAuto(\'manager\')" style="font-size:11px;padding:1px 5px;'+(S.auto.manager?'background:#6a1b9a;color:#fff;':'')+'">财务经理再平衡</button></span>'
+    +'<span>每周定投 <input id="stockDipAmount" type="number" min="100" step="100" value="'+Math.max(100,N(S.auto.dipAmt)||2000)+'" onchange="__stockMarket.uiDipAmt(this.value)" style="width:75px;padding:2px;margin:0;font-size:11px">G</span>'
+    +'<span>止损线 <select onchange="__stockMarket.uiStopPct(this.value)" style="width:auto;padding:2px;margin:0;font-size:11px">'+[10,15,20,25,30,40,50].map(function(p){return '<option value="'+p+'" '+(Math.round(N(S.auto.stopPct||0.25)*100)===p?'selected':'')+'>'+p+'%</option>';}).join('')+'</select></span>'
+    +'<span>自动：<button onclick="__stockMarket.uiAuto(\'dip\')" style="font-size:11px;padding:1px 5px;'+(S.auto.dip?'background:#2e7d32;color:#fff;':'')+'">一键定投</button> '
+    +'<button onclick="__stockMarket.uiAuto(\'stop\')" style="font-size:11px;padding:1px 5px;'+(S.auto.stop?'background:#c62828;color:#fff;':'')+'">自动止损</button> '
+    +'<button onclick="__stockMarket.uiAuto(\'reinvest\')" style="font-size:11px;padding:1px 5px;'+(S.auto.reinvest?'background:#1565c0;color:#fff;':'')+'">分红再投</button> '
+    +'<button onclick="__stockMarket.uiAuto(\'manager\')" style="font-size:11px;padding:1px 5px;'+(S.auto.manager?'background:#6a1b9a;color:#fff;':'')+'">财务经理再平衡</button></span>'
    +'</div>';
 }
 function tabsHTML(){
@@ -28368,7 +28490,7 @@ function tabsHTML(){
 function riskDots(n){return "●".repeat(Math.min(4,Math.max(1,N(n))));}
 function quoteHTML(){
   var S=ST(),cfg=D(),rows=allIns(),h='';
-  h+='<div style="font-size:11px;color:#666;margin-bottom:6px">常规波动与事件冲击分开统计：黄标=常规，红标=事件（事件 100% 不计入常规统计）。新手保护期 '+N(cfg.protect)+' 周，高波动层'+(cfg.highLock?'默认锁定':'直接开放')+'；单周涨跌硬上限、熔断与硬地板/天花板均生效。</div>';
+  h+='<div style="font-size:11px;color:#666;margin-bottom:6px">常规波动与事件冲击分开统计：黄标=常规，红标=事件。前 '+N(cfg.protect)+' 周指数ETF跌幅由稳定基金分担一半；高波动层'+(cfg.highLock?'默认锁定':'直接开放')+'；单周涨跌硬上限、熔断与硬地板/天花板均生效。</div>';
   h+='<table style="width:100%;border-collapse:collapse;font-size:12px">';
   h+='<tr style="background:#eceff1"><th style="padding:4px">标的</th><th>层级</th><th>价格</th><th>本周</th><th>走势</th><th>风险</th><th>持仓</th><th style="width:150px">交易</th></tr>';
   rows.forEach(function(r){
@@ -28377,7 +28499,7 @@ function quoteHTML(){
     var chg=prev>0?(last-prev)/prev:0;
     var tag=it.flag?('<span style="background:#c62828;color:#fff;border-radius:3px;padding:0 3px;font-size:10px">事件</span>'):'<span style="background:#f9a825;color:#000;border-radius:3px;padding:0 3px;font-size:10px">常规</span>';
     var dead=it.dead?'<span style="color:#999">（已退市）</span>':'';
-    var cd=d.div?('财报/分红倒计时 '+(N(d.div.per)-N(it.divAcc))+' 周'):'';
+    var divPeriod=d.div?N(d.div.per):(id==="royalty"&&N(it.hofDivBonus)>0?12:0),cd=divPeriod>0?('分红倒计时 '+Math.max(0,divPeriod-N(it.divAcc))+' 周'+(N(it.hofDivBonus)>0?' · 名人堂年化 +'+Math.round(N(it.hofDivBonus)*100)+'%':'')):'';
     h+='<tr style="border-top:1px solid #eee;'+(it.dead?'opacity:.5':'')+'">'
      +'<td style="padding:4px">'+(d.hof?'🏛 ':'')+esc(d.name)+dead+'<br><span style="color:#888;font-size:10px">'+esc(d.note||'')+' | '+cd+'</span></td>'
      +'<td><span style="color:'+CLSCOLOR[d.cls]+'">'+CLSNAME[d.cls]+'</span></td>'
@@ -28428,7 +28550,7 @@ function eventHTML(){
    +'艺人资产（自有作品）<b>'+basis.songs+' 首 / 流媒 '+fnum(basis.streams)+'</b>；'
    +'版权资产 <b>'+fnum(mktValue()*0.35)+'G</b>；名人堂溢价 <b>'+N(S.ledger.hofCount)+' 项入驻</b>；'
    +'跨界持股资产 <b>'+fnum(crossValue())+'G</b>；商业信誉 <b>'+N(crossState().rep)+'</b>。</div>';
-  h+='<div style="font-size:11px;color:#666;margin-bottom:4px">统计隔离：常规周 '+N(S.stats.normal)+' 次 / 事件冲击 '+N(S.stats.event)+' 次（事件不计入常规波动统计）。</div>';
+  h+='<div style="font-size:11px;color:#666;margin-bottom:4px">统计隔离：本周常规 '+N(S.stats.lastWeekNormal)+' 次 / 事件与结构调整 '+N(S.stats.lastWeekEvent)+' 次；累计常规 '+N(S.stats.normal)+' / 事件 '+N(S.stats.event)+'。事件与结构调整不计入常规波动统计。</div>';
   h+='<table style="width:100%;font-size:12px"><tr style="background:#eceff1"><th>周</th><th>类型</th><th>事件</th><th>幅度</th></tr>';
   ev.forEach(function(e){
     h+='<tr style="border-top:1px solid #eee"><td>'+esc(e.t)+'</td><td>'+(e.tab===2?'<span style="color:#f9a825">线索</span>':(e.tab===1?'<span style="color:#c62828">事件</span>':'<span style="color:#888">常规</span>'))+'</td><td>'+esc((e.inst&&defOf(e.inst)?defOf(e.inst).name+" ":"")+e.name)+'</td><td>'+(N(e.mag)?fpct(e.mag):"—")+'</td></tr>';
@@ -28498,8 +28620,10 @@ function ensureUI(){
 /* 交互 */
 function uiVal(id,pfx){ var el=U(pfx+id); return el?N(el.value):0; }
 window.__stockMarket.uiTab=function(t){TAB=t;render();};
-window.__stockMarket.uiMode=function(m){var S=ST();if(S)S.mode=m;render();logLine("切换难度："+DIFF[m].name);};
-window.__stockMarket.uiAuto=function(k){var S=ST();if(!S)return;S.auto[k]=!S.auto[k];render();};
+window.__stockMarket.uiMode=function(m){var S=ST();if(S&&DIFF[m])S.mode=m;render();logLine("切换难度："+DIFF[m].name);SAVE();};
+window.__stockMarket.uiAuto=function(k){var S=ST();if(!S||["dip","stop","manager","reinvest"].indexOf(k)<0)return;S.auto[k]=!S.auto[k];render();SAVE();};
+window.__stockMarket.uiDipAmt=function(v){var S=ST();if(!S)return;S.auto.dipAmt=clamp(N(v)||2000,100,Math.max(100,totalAssets()));render();SAVE();};
+window.__stockMarket.uiStopPct=function(v){var S=ST();if(!S)return;S.auto.stopPct=clamp(N(v)/100,0.05,0.90);render();SAVE();};
 window.__stockMarket.uiBuy=function(id,force){
   var S=ST(),d=defOf(id);
   if(d&&d.cls==="high"&&!force&&!S.riskOk2){ S.riskAsk=id; render(); return; }
@@ -28507,17 +28631,17 @@ window.__stockMarket.uiBuy=function(id,force){
   var amt=uiVal(id,"smAmt_");
   var r=buy(id,amt,{confirmed:true});
   if(U("smMsg"))U("smMsg").innerHTML=r.msg||""; else alertInline(r.msg);
-  render();
+  render();SAVE();
 };
-window.__stockMarket.uiSell=function(id,all){var S=ST(),sh=all==="all"?holdSh(id):Math.min(holdSh(id),uiVal(id,"smAmt_"));var r=sell(id,sh);render();alertInline(r.msg);};
-window.__stockMarket.uiPledge=function(id){var r=pledge(id,Math.min(holdVal(id)*0.5-cash(),holdVal(id)*0.5));render();alertInline(r.msg);};
-window.__stockMarket.uiRepay=function(){var r=repay(5000);render();alertInline(r.msg);};
-window.__stockMarket.uiIsolate=function(){var S=crossState();if(S)S.cross.isolated=!S.cross.isolated;render();logLine("隔离持股："+(S.cross.isolated?"已开启":"已关闭"));};
-window.__stockMarket.uiCross=function(id,method){var amt=uiVal(id,"smX_");var r=crossInvest(id,amt,method);render();alertInline(r.msg);};
-window.__stockMarket.uiCrossExit=function(id){var r=crossExit(id);render();alertInline(r.msg);};
-window.__stockMarket.uiRepair=function(){var ok=crossRepair();render();alertInline(ok?"已完成低成本公关，收益权短期影响已消除":"当前无需公关修复（或资金不足）");};
-window.__stockMarket.uiIssue=function(kind){var r=issueProject(kind);render();alertInline(r.ok?"已发行项目股":"发行失败："+r.msg);};
-window.__stockMarket.uiBuyProj=function(id){var amt=uiVal(id,"smP_");var r=buyProject(id,amt);render();alertInline(r.msg);};
+window.__stockMarket.uiSell=function(id,all){var sh=all==="all"?holdSh(id):Math.min(holdSh(id),uiVal(id,"smAmt_"));var r=sell(id,sh);render();alertInline(r.msg);SAVE();};
+window.__stockMarket.uiPledge=function(id){var r=pledge(id,Math.min(holdVal(id)*0.5-cash(),holdVal(id)*0.5));render();alertInline(r.msg);SAVE();};
+window.__stockMarket.uiRepay=function(){var r=repay(5000);render();alertInline(r.msg);SAVE();};
+window.__stockMarket.uiIsolate=function(){var S=crossState();if(S)S.cross.isolated=!S.cross.isolated;render();logLine("隔离持股："+(S.cross.isolated?"已开启":"未开启"));SAVE();};
+window.__stockMarket.uiCross=function(id,method){var amt=uiVal(id,"smX_");var r=crossInvest(id,amt,method);render();alertInline(r.msg);SAVE();};
+window.__stockMarket.uiCrossExit=function(id){var r=crossExit(id);render();alertInline(r.msg);SAVE();};
+window.__stockMarket.uiRepair=function(){var ok=crossRepair();render();alertInline(ok?"已完成低成本公关，收益权短期影响已消除":"当前无需公关修复（或资金不足）");SAVE();};
+window.__stockMarket.uiIssue=function(kind){var r=issueProject(kind);render();alertInline(r.ok?"已发行项目股":"发行失败："+r.msg);SAVE();};
+window.__stockMarket.uiBuyProj=function(id){var amt=uiVal(id,"smP_");var r=buyProject(id,amt);render();alertInline(r.msg);SAVE();};
 function alertInline(msg){ if(!msg)return; var box=U("boxStockMarket"); if(!box)return;
   var d=U("smToast"); if(!d){ d=document.createElement("div"); d.id="smToast";
     d.style.cssText="position:fixed;left:50%;top:14%;transform:translateX(-50%);background:#263238;color:#fff;padding:8px 14px;border-radius:8px;font-size:12px;z-index:99"; document.body.appendChild(d); }
@@ -28562,7 +28686,7 @@ else install();
 
 
 /* ---------- 14. P2：做空与融资杠杆（第 3 年后解锁；亏损以本金/保证金为限，不穿透经营）---------- */
-function qUnlocked(){ return (yNow()-2026)>=3; }
+function qUnlocked(){var S=ST();return !!S&&(yNow()-(N(S.startYear)||yNow())>=N(D().unlockYear));}
 function shortOpen(id,amount){
   var S=ST(),cfg=D(),d=defOf(id),it=INS(id);
   if(!S||!d||!it)return{ok:false,msg:"标的不存在"};
@@ -28620,7 +28744,7 @@ function marginBuy(id,amount,lev){
 }
 function marginWeek(){
   var S=ST(); if(!S||!S.margin||N(S.margin.debt)<=0)return;
-  var intr=N(S.margin.debt)*0.05/52;
+   var intr=N(S.margin.debt)*0.05/48;
   S.margin.debt=N(S.margin.debt)+intr; S.stats.fee=N(S.stats.fee)+intr;
   if(mktValue()<N(S.margin.debt)*1.3){
     var rows=allIns().sort(function(a,b){return holdVal(b.id)-holdVal(a.id);}),i;
@@ -28655,7 +28779,7 @@ function acquire(id){
   return {ok:true,name:t.name};
 }
 function maWeek(){ var S=ST(); if(!S||!S.ma||!S.ma.list)return; var pay=0,i;
-  for(i=0;i<S.ma.list.length;i++)pay+=N(S.ma.list[i].price)*N(S.ma.list[i].yieldAnn)/52;
+  for(i=0;i<S.ma.list.length;i++)pay+=N(S.ma.list[i].price)*N(S.ma.list[i].yieldAnn)/48;
   if(pay>0)setCash(cash()+pay); }
 function poolList(){
   var out=[],i;
@@ -28736,11 +28860,11 @@ window.__stockMarket.unlocked=qUnlocked; window.__stockMarket.shortPos=function(
 window.__stockMarket.marginDebt=function(){var S=ST();return N(S&&S.margin&&S.margin.debt);};
 window.__stockMarket.maList=function(){var S=ST();return (S&&S.ma&&S.ma.list)||[];};
 window.__stockMarket.ar=function(){var S=ST();return (S&&S.ar)||[];};
-window.__stockMarket.uiShort=function(id){var r=shortOpen(id,uiVal(id,"smS_"));render();alertInline(r.msg||"已开空");};
-window.__stockMarket.uiCover=function(id){var r=shortClose(id);render();alertInline(r.msg||"已平空");};
-window.__stockMarket.uiMargin=function(id){var el=U("smL_"+id);var r=marginBuy(id,uiVal(id,"smM_"),el?el.value:2);render();alertInline(r.msg||"已融资买入");};
-window.__stockMarket.uiAcq=function(id){var r=acquire(id);render();alertInline(r.ok?("已并购 "+r.name):r.msg);};
-window.__stockMarket.uiPool=function(id){var r=poolInvest(id,uiVal(id,"smPo_"));render();alertInline(r.msg||"已投入联合投资池");};
+window.__stockMarket.uiShort=function(id){var r=shortOpen(id,uiVal(id,"smS_"));render();alertInline(r.msg||"已开空");SAVE();};
+window.__stockMarket.uiCover=function(id){var r=shortClose(id);render();alertInline(r.msg||"已平空");SAVE();};
+window.__stockMarket.uiMargin=function(id){var el=U("smL_"+id);var r=marginBuy(id,uiVal(id,"smM_"),el?el.value:2);render();alertInline(r.msg||"已融资买入");SAVE();};
+window.__stockMarket.uiAcq=function(id){var r=acquire(id);render();alertInline(r.ok?("已并购 "+r.name):r.msg);SAVE();};
+window.__stockMarket.uiPool=function(id){var r=poolInvest(id,uiVal(id,"smPo_"));render();alertInline(r.msg||"已投入联合投资池");SAVE();};
 
 })();
 
@@ -29245,7 +29369,7 @@ window.__stockMarket.uiPool=function(id){var r=poolInvest(id,uiVal(id,"smPo_"));
     var a=ensure(),now=clock();if(!a||!awards.length||!credits.length)return false;
     var key=[now.y,now.m,phase].join('_');if(a.screenAwardNoticeState[key])return false;a.screenAwardNoticeState[key]=true;
     var title=phase==='submission'?'🎬 影视奖项报名开启':phase==='nomination'?'🎬 影视奖项提名公布':'🏆 影视奖项典礼结果';
-    var text=phase==='submission'?'本月影视奖项开放报名。你已上映的电影/电视剧可以进入影视奖项页面提交。':phase==='nomination'?'影视奖项提名阶段已开启，请进入影视奖项页面查看入围作品。':'影视奖项典礼本月举行，请进入影视奖项页面完成评选并查看结果。';
+     var text=phase==='submission'?'本月影视奖项自动报名已完成，符合条件的已上映作品由剧组统一提交，无需手动操作。':phase==='nomination'?'影视奖项提名阶段已开启，请进入影视奖项页面查看入围作品。':'影视奖项典礼本月举行，剧组将按影视团队与作品表现参与评选，请查看获奖结果。';
     var names=awards.slice(0,4).map(function(x){return x.name||'影视奖项';}).join('、');
     var mail={id:'screen_award_notice_'+key,title:title,sender:'影视奖项组委会',content:text+'\n本期奖项：'+names,screenAwardNotice:true,phase:phase,year:Number(now.y),month:Number(now.m)};
     try{if(typeof currentMails!=='undefined'&&Array.isArray(currentMails)){currentMails=currentMails.filter(function(x){return x&&x.id!==mail.id;});currentMails.unshift(mail);}}catch(e){}
@@ -29908,20 +30032,20 @@ window.__stockMarket.uiPool=function(id){var r=poolInvest(id,uiVal(id,"smPo_"));
     });
     var rawDayTop=songs.reduce(function(m,t){return Math.max(m,t._hardMarketRawDay||0);},0),
         rawWeekTop=songs.reduce(function(m,t){return Math.max(m,t._hardMarketRawWeek||0);},0),
-        easing=.5; // square-root easing narrows large gaps without changing rank
-    function compress(raw,top,cap){
-      raw=Math.max(0,Number(raw)||0);
-      if(!(top>cap)||!(top>0))return Math.floor(raw);
-      return Math.floor(cap*Math.pow(raw/top,easing));
+        easing=1; // market values compress proportionally; rank spacing is handled below
+    function compressRows(rawField,cap,outputField){
+      var sorted=songs.slice().sort(function(a,b){return Number(b[rawField]||0)-Number(a[rawField]||0)||String(a.id||a.n).localeCompare(String(b.id||b.n));}),top=sorted.reduce(function(m,t){return Math.max(m,Number(t[rawField]||0));},0),leader=Math.min(top,cap),previous=leader;
+      var scale=top>cap?leader/Math.max(1,top):1;
+      sorted.forEach(function(t,index){var raw=Math.max(0,Number(t[rawField]||0)),candidate=Math.floor(raw*scale),gap=index?Math.max(1,Math.floor(Math.sqrt(index))):0,value=index?Math.min(candidate,Math.max(0,previous-gap)):candidate;t[outputField]=value;previous=value;});
     }
-    // Each period is normalized against its own leader. The leader reaches the
-    // market cap; lower songs use the same power curve, not subtraction.
-    songs.forEach(function(t){
-      t.stmGlobal_Day=compress(t._hardMarketRawDay,rawDayTop,dayCap);
-      t.stmGlobal_Week=compress(t._hardMarketRawWeek,rawWeekTop,weekCap);
-      t.stmUS_Day=Math.min(t.stmGlobal_Day,compress(t._hardMarketRawUSDay,rawDayTop,dayCap));
-      t.stmUS_Week=Math.min(t.stmGlobal_Week,compress(t._hardMarketRawUSWeek,rawWeekTop,weekCap));
-    });
+    // Rank one keeps its uncapped settlement value (or the configured cap).
+    // Lower positions use a square-root rank gap, so
+    // rounding cannot turn the top entries into identical streams.
+    compressRows('_hardMarketRawDay',dayCap,'stmGlobal_Day');
+    compressRows('_hardMarketRawWeek',weekCap,'stmGlobal_Week');
+    compressRows('_hardMarketRawUSDay',dayCap,'stmUS_Day');
+    compressRows('_hardMarketRawUSWeek',weekCap,'stmUS_Week');
+    songs.forEach(function(t){t.stmUS_Day=Math.min(t.stmGlobal_Day,t.stmUS_Day);t.stmUS_Week=Math.min(t.stmGlobal_Week,t.stmUS_Week);});
   }
   window.clampMarketNow=clamp;
   function bindInput(){
@@ -30423,16 +30547,16 @@ window.__stockMarket.uiPool=function(id){var r=poolInvest(id,uiVal(id,"smPo_"));
   function ensure(){if(!window.ad)return null; ad.screenAwardData=ad.screenAwardData||{};ad.screenAwardData.registry=A(ad.screenAwardData.registry);ad.screenAwardData.history=A(ad.screenAwardData.history);ad.screenAwardData.submissions=A(ad.screenAwardData.submissions);ad.screenAwardData.nominations=A(ad.screenAwardData.nominations);return ad;}
   function awardCount(name){var a=ensure(),n=0;if(!a||!name)return 0;A(a.screenAwardData.history).forEach(function(x){if(x.playerWon&&A(x.crew).some(function(c){return String(c.name)===String(name);}))n++;});return n;}
   function memberScore(name,base){return Math.max(0,Math.min(100,Math.round(N(base,50)+Math.min(24,awardCount(name)*4))));}
-  function crewScore(p){p=p||{};var c=p.crew||{};var members=[{role:'导演',name:c.director,base:c.directorScore},{role:'编剧',name:c.writer,base:c.writerScore},{role:'摄影',name:c.camera,base:c.cameraScore},{role:'场地',name:c.location,base:c.locationScore}];members.forEach(function(m){m.score=memberScore(m.name,m.base);});c.members=members;return Math.max(0,Math.min(100,Math.round(members.reduce(function(s,m){return s+m.score;},0)/members.length)));}
+  function crewScore(p){p=p||{};var c=p.crew||{},members=A(c.members).slice();if(!members.length)members=[{role:'导演',name:c.director,baseScore:c.directorScore},{role:'编剧',name:c.writer,baseScore:c.writerScore},{role:'摄影',name:c.camera,baseScore:c.cameraScore},{role:'场地',name:c.location,baseScore:c.locationScore}];members.forEach(function(m){m=m||{};if(m.baseScore===undefined){var base=Number(m.attributeScore),attrs=m.attributes||m.attrs||m.stats;if(!Number.isFinite(base)&&attrs&&typeof attrs==='object'){var vals=Object.keys(attrs).map(function(k){return Number(attrs[k]);}).filter(Number.isFinite);if(vals.length)base=vals.reduce(function(s,x){return s+x;},0)/vals.length;}if(!Number.isFinite(base))base=Number(m.quality);if(!Number.isFinite(base))base=Number.isFinite(Number(m.level))?Number(m.level)*12:Number(m.score);m.baseScore=Number.isFinite(base)?base:50;}m.score=memberScore(m.name,m.baseScore);});c.members=members;return Math.max(0,Math.min(100,Math.round(members.reduce(function(s,m){return s+N(m.score);},0)/Math.max(1,members.length))));}
   function grade(score){return score>=92?'S':score>=84?'A+':score>=74?'A':score>=64?'B+':score>=54?'B':score>=44?'C':score>=32?'D':'E';}
   function tierRank(t){var x=['扑街','平播','小火','大火','小爆','大爆','现象级大火','现象级大爆','史诗级大火','史诗级大爆'];return Math.max(0,x.indexOf(t));}
-  function applyCrew(p){if(!p)return p;var choices=p.productionChoices||{};p.crew=p.crew||{};p.crew.director=p.crew.director||choices.director||'项目导演';p.crew.writer=p.crew.writer||choices.writer||'项目编剧';p.crew.camera=p.crew.camera||choices.camera||'摄影指导';p.crew.location=p.crew.location||choices.location||'制片地';p.crew.directorScore=N(p.crew.directorScore,N(p.directorFame,Number(p.directorLevel||4)*12));p.crew.writerScore=N(p.crew.writerScore,N(p.scriptQuality,Number(p.writerLevel||4)*12));p.crew.cameraScore=N(p.crew.cameraScore,N(p.visualQuality||p.cameraQuality,Number(p.cameraLevel||4)*12));p.crew.locationScore=N(p.crew.locationScore,N(p.locationQuality,Number(p.locationLevel||4)*12));p.crewScore=crewScore(p);p.crewGrade=grade(p.crewScore);p.crewLevel=p.crewGrade+'级幕后团队';var cap=Math.max(0,Math.min(9,Math.floor(p.crewScore/11)));p.crewTierCap=cap;return p;}
+  function applyCrew(p){if(!p)return p;var choices=p.productionChoices||{},c=p.crew=p.crew||{};c.director=c.director||choices.director||'项目导演';c.writer=c.writer||choices.writer||'项目编剧';c.camera=c.camera||choices.camera||'摄影指导';c.location=c.location||choices.location||'制片地';c.directorScore=N(c.directorScore,N(p.directorFame,Number(p.directorLevel||4)*12));c.writerScore=N(c.writerScore,N(p.scriptQuality,Number(p.writerLevel||4)*12));c.cameraScore=N(c.cameraScore,N(p.visualQuality||p.cameraQuality,Number(p.cameraLevel||4)*12));c.locationScore=N(c.locationScore,N(p.locationQuality,Number(p.locationLevel||4)*12));var defaultMembers=[{role:'导演',name:c.director,baseScore:c.directorScore},{role:'编剧',name:c.writer,baseScore:c.writerScore},{role:'摄影',name:c.camera,baseScore:c.cameraScore},{role:'场地',name:c.location,baseScore:c.locationScore}],members=A(c.members).slice();defaultMembers.forEach(function(base){var old=members.find(function(m){return m&&String(m.role)===base.role;});if(old){old.name=old.name||base.name;if(old.baseScore===undefined)old.baseScore=base.baseScore;}else members.push(base);});var roleNames={producer:'制片人',editor:'剪辑师',composer:'作曲',costume:'服装设计',sound:'声音设计',art:'美术指导',casting:'选角导演',vfx:'视效指导',production:'执行制片'};Object.keys(choices).forEach(function(key){if(['director','writer','camera','location'].indexOf(key)>=0||!choices[key])return;var label=roleNames[key]||key,memberName=typeof choices[key]==='object'?(choices[key].name||choices[key].n):choices[key];if(!members.some(function(m){return m&&String(m.role)===label;}))members.push({role:label,name:memberName,baseScore:typeof choices[key]==='object'?N(choices[key].attributeScore,N(choices[key].level,4)*12):N(c[key+'Score'],50)});});c.members=members;p.crewScore=crewScore(p);p.crewGrade=grade(p.crewScore);p.crewLevel=p.crewGrade+'级幕后团队';var cap=Math.max(0,Math.min(9,Math.floor(p.crewScore/11)));p.crewTierCap=cap;return p;}
   function autoRegister(p){var a=ensure();if(!a||!p||p._screenAwardsAutoRegistered)return; p._screenAwardsAutoRegistered=true;applyCrew(p);var medium=p.kind==='film'?'film':'tv';var awards=A(a.screenAwardData.registry).filter(function(x){return x.medium===medium;});var won=[];awards.forEach(function(awd){A(awd.categories).forEach(function(cat){var key=awd.id+'::'+cat+'::'+p.id;if(a.screenAwardData.submissions.some(function(x){return x.autoKey===key;}))return;var chance=Math.max(.03,Math.min(.82,(N(p.reputation,50)*.45+N(p.heat,0)/700+p.crewScore*.65)/180));var isWon=Math.random()<chance;var rec={year:N(window.time&&time.y,2026),awardId:awd.id,award:awd.name,category:cat,project:p.name,projectId:p.id,player:true,auto:true,autoKey:key,won:isWon,crew:A(p.crew.members).map(function(m){return {role:m.role,name:m.name,score:m.score};})};a.screenAwardData.submissions.push(rec);a.screenAwardData.nominations.push(rec);if(isWon){a.screenAwardData.history.unshift(Object.assign({},rec,{playerWon:true}));won.push(rec);p.crewAwards=p.crewAwards||[];p.crewAwards.push({award:awd.name,category:cat});}});});if(won.length){p.awardsWon=won.length;var lines=won.slice(0,6).map(function(x){return '🏆 '+x.award+' · '+x.category+'\n   影视团队：'+x.crew.map(function(c){return c.role+' '+c.name+'（'+Math.round(c.score)+'分）';}).join('、');}).join('\n');alert('影视奖项结果（剧组自动报名）\n《'+p.name+'》获得 '+won.length+' 项荣誉！\n'+lines+'\n\n影视团队综合评分：'+p.crewScore+'/100（'+p.crewGrade+'级），作品等级：'+p.tier+'。');} }
   function autoTier(p){applyCrew(p);var labels=['扑街','平播','小火','大火','小爆','大爆','现象级大火','现象级大爆','史诗级大火','史诗级大爆'];var byGrade={S:9,'A+':8,A:7,'B+':5,B:3,C:2,D:1,E:0};p.teamTierIndex=byGrade[p.crewGrade]===undefined?0:byGrade[p.crewGrade];p.tier=labels[p.teamTierIndex];p.screenTeamLevel=p.crewGrade+'级影视团队';return p;}
   window.__afterScreenPerformance=function(p){applyCrew(p);autoTier(p);autoRegister(p);if(typeof saveGameImmediate==='function')saveGameImmediate();};
   var oldComplete=window.completeCurrentScreenProduction;window.completeCurrentScreenProduction=function(){var r=oldComplete&&oldComplete.apply(this,arguments);var p=r||(ad&&ad.screenCareer&&ad.screenCareer.credits&&ad.screenCareer.credits[0]);if(p){applyCrew(p);autoTier(p);autoRegister(p);if(typeof saveGameImmediate==='function')saveGameImmediate();}return r;};
-  var oldOpen=window.openScreenAwards;window.openScreenAwards=function(){var r=oldOpen&&oldOpen.apply(this,arguments);setTimeout(function(){var box=document.getElementById('mInfoContent');if(!box)return;box.querySelectorAll('button[onclick^="submitScreenAward"]').forEach(function(b){b.remove();});box.querySelectorAll('.card').forEach(function(card){if(card.textContent.indexOf('影视奖项')<0&&card.querySelector('button[onclick^="submitScreenAward"]'))return;});var note=document.createElement('div');note.className='card';note.style.cssText='font-size:11px;line-height:1.7;background:#f0fdf4;border-color:#86efac;';note.innerHTML='<b>自动报名已启用</b><br>所有已上映电影、电视剧及其幕后团队会由剧组统一报名，无需手动提交。影视团队由导演、编剧、摄影、场地成员组成；成员评分及获奖记录形成团队等级，团队等级直接决定作品等级。';box.insertBefore(note,box.firstChild);},0);return r;};
-  var oldStats=window.projectStatsHtml; if(typeof oldStats==='function')window.projectStatsHtml=function(p){applyCrew(p);var html=oldStats.apply(this,arguments);return html.replace('</span><button','<br>影视团队：'+esc(p.screenTeamLevel||p.crewGrade||grade(p.crewScore))+'（'+Math.round(p.crewScore||0)+'/100） · 导演 '+esc(p.crew&&p.crew.director||'未指定')+' · 编剧 '+esc(p.crew&&p.crew.writer||'未指定')+' · 摄影 '+esc(p.crew&&p.crew.camera||'未指定')+' · 场地 '+esc(p.crew&&p.crew.location||'未指定')+'</span><button');};
+   var oldOpen=window.openScreenAwards;window.openScreenAwards=function(){var r=oldOpen&&oldOpen.apply(this,arguments);setTimeout(function(){var box=document.getElementById('mInfoContent');if(!box)return;box.querySelectorAll('button[onclick^="submitScreenAward"]').forEach(function(b){b.remove();});box.querySelectorAll('.card').forEach(function(card){if(card.textContent.indexOf('影视奖项')<0&&card.querySelector('button[onclick^="submitScreenAward"]'))return;});var note=document.createElement('div');note.className='card';note.style.cssText='font-size:11px;line-height:1.7;background:#f0fdf4;border-color:#86efac;';note.innerHTML='<b>自动报名已启用</b><br>所有已上映电影、电视剧及其幕后团队会由剧组统一报名，无需手动提交。团队包含项目中的全部幕后岗位；每位成员的属性评分与个人获奖记录共同影响团队等级，团队等级直接决定作品等级。';box.insertBefore(note,box.firstChild);},0);return r;};
+  var oldStats=window.projectStatsHtml; if(typeof oldStats==='function')window.projectStatsHtml=function(p){applyCrew(p);var html=oldStats.apply(this,arguments),credits=A(p.crew&&p.crew.members).map(function(m){return esc(m.role)+' '+esc(m.name)+'（'+Math.round(N(m.score))+'分）';}).join('、');return html.replace('</span><button','<br>影视团队：'+esc(p.screenTeamLevel||p.crewGrade||grade(p.crewScore))+'（'+Math.round(p.crewScore||0)+'/100） · '+credits+'</span><button');};
   function normalize(){var a=ensure();if(!a)return;A(a.screenCareer&&a.screenCareer.credits).forEach(function(p){applyCrew(p);if(p.tier)autoTier(p);});}
   normalize();var oldLoad=window.loadGame;window.loadGame=function(){var r=oldLoad&&oldLoad.apply(this,arguments),done=function(){normalize();};if(r&&typeof r.then==='function')return r.then(function(v){done();return v;});done();return r;};
 })();
@@ -30443,19 +30567,10 @@ window.__stockMarket.uiPool=function(id){var r=poolInvest(id,uiVal(id,"smPo_"));
   if(window.__rankSqrtCompressionInstalled)return;window.__rankSqrtCompressionInstalled=true;
   function tracks(){return Array.isArray(window.trackPool)?window.trackPool.filter(function(t){return t&&t.type==='track';}):[];}
   function compress(){
-    var rows=tracks().filter(function(t){return Number(t.stmGlobal_Week||0)>0;}).sort(function(a,b){return Number(b.stmGlobal_Week||0)-Number(a.stmGlobal_Week||0);});
-    if(rows.length<2)return;
-    var top=Math.max(1,Number(rows[0].stmGlobal_Week||0));
-    rows[0]._rankCompressionRaw=top;rows[0]._rankCompressionRank=1;
-    for(var i=1;i<rows.length;i++){
-      var t=rows[i],rank=i+1,raw=Math.max(0,Number(t.stmGlobal_Week||0)),rawRatio=Math.min(.999999,raw/top);
-      // #2 begins from #1's scale; sqrt(rank - 1) makes the separation grow smoothly.
-      var factor=1/(1+.055*Math.sqrt(rank-1)),next=Math.floor(top*rawRatio*factor)+1;
-      var previous=Math.max(0,Number(rows[i-1].stmGlobal_Week||0));
-      next=Math.min(next,Math.max(0,previous-1));
-      t._rankCompressionRaw=raw;t._rankCompressionRank=rank;t.stmGlobal_Week=next;t.stmGlobal_Day=Math.floor(next/7);t._chartPts=Math.max(0,Math.floor(next/150));
-      var usRatio=Math.max(.05,Math.min(.85,Number(t.stmUS_Week||0)/Math.max(1,raw)));t.stmUS_Week=Math.floor(next*usRatio);t.stmUS_Day=Math.floor(t.stmUS_Week/7);
-    }
+    // The hard-market authority already performs proportional compression
+    // and rank spacing from immutable weekly settlement snapshots. Reusing it
+    // here avoids applying a second curve to values that were already capped.
+    if(typeof window.clampMarketNow==='function')window.clampMarketNow();
   }
   window.applyRankSqrtCompression=compress;
   var priorAdvance=window.advTime;
@@ -30497,7 +30612,7 @@ window.__stockMarket.uiPool=function(id){var r=poolInvest(id,uiVal(id,"smPo_"));
   if(window.__absoluteMusicCapInstalled)return;window.__absoluteMusicCapInstalled=true;
   function songs(){try{return Array.isArray(trackPool)?trackPool.filter(function(t){return t&&t.type==='track';}):[];}catch(e){return [];}}
   function cap(){var v=0;try{v=Number(ad&&ad.marketSettings&&ad.marketSettings.dailyBase)||0;}catch(e){}if(!(v>0)){try{v=Number(ad&&ad.customMarketBase)||0;}catch(e){}}if(!(v>0)){try{var saved=JSON.parse(localStorage.getItem('starPro_market_settings_v2')||'null');v=Number(saved&&saved.dailyBase)||0;}catch(e){}}if(!(v>0)){var input=document.getElementById('customMarketBase');v=input&&Number(input.value)>0?Number(input.value)*10000:3000000;}return Math.max(100000,v);}
-  function apply(){var list=songs();if(!list.length)return;var dailyCap=cap(),weeklyCap=dailyCap*7,key=String(dailyCap)+'|'+String(typeof time!=='undefined'&&time?time.y+'_'+time.m+'_'+time.w:'market');list.forEach(function(t){if(t._absoluteCapKey!==key){/* Prefer raw snapshots created before legacy clamps; otherwise use current values. */t._absoluteRawDay=Math.max(0,Number(t._hardMarketRawDay||0),Number(t._rankCompressionRaw||0)/7,Number(t.stmGlobal_Day||0),Number(t.stmGlobal_Week||0)/7);t._absoluteRawWeek=Math.max(0,Number(t._hardMarketRawWeek||0),Number(t._rankCompressionRaw||0),Number(t.stmGlobal_Week||0),Number(t.stmGlobal_Day||0)*7);t._absoluteCapKey=key;}});var topDay=list.reduce(function(m,t){return Math.max(m,t._absoluteRawDay||0);},0),topWeek=list.reduce(function(m,t){return Math.max(m,t._absoluteRawWeek||0);},0);list.forEach(function(t){var d=Number(t._absoluteRawDay||0),w=Number(t._absoluteRawWeek||0);t.stmGlobal_Day=topDay>dailyCap?Math.floor(dailyCap*Math.pow(d/Math.max(1,topDay),.5)):Math.min(d,dailyCap);t.stmGlobal_Week=topWeek>weeklyCap?Math.floor(weeklyCap*Math.pow(w/Math.max(1,topWeek),.5)):Math.min(w,weeklyCap);t.stmUS_Day=Math.min(t.stmGlobal_Day,Math.max(0,Number(t.stmUS_Day||0)));t.stmUS_Week=Math.min(t.stmGlobal_Week,Math.max(0,Number(t.stmUS_Week||0)));});}
+  function apply(){var list=songs();if(!list.length)return;var dailyCap=cap(),weeklyCap=dailyCap*7,key=String(dailyCap)+'|'+String(typeof time!=='undefined'&&time?time.y+'_'+time.m+'_'+time.w:'market');list.forEach(function(t){if(t._absoluteCapKey!==key){/* Prefer raw snapshots created before legacy clamps; otherwise use current values. */t._absoluteRawDay=Math.max(0,Number(t._hardMarketRawDay||0),Number(t._rankCompressionRaw||0)/7,Number(t.stmGlobal_Day||0),Number(t.stmGlobal_Week||0)/7);t._absoluteRawWeek=Math.max(0,Number(t._hardMarketRawWeek||0),Number(t._rankCompressionRaw||0),Number(t.stmGlobal_Week||0),Number(t.stmGlobal_Day||0)*7);t._absoluteCapKey=key;}});var topDay=list.reduce(function(m,t){return Math.max(m,t._absoluteRawDay||0);},0),topWeek=list.reduce(function(m,t){return Math.max(m,t._absoluteRawWeek||0);},0);list.forEach(function(t){var d=Number(t._absoluteRawDay||0),w=Number(t._absoluteRawWeek||0);t.stmGlobal_Day=Math.floor(d*(topDay>dailyCap?dailyCap/Math.max(1,topDay):1));t.stmGlobal_Week=Math.floor(w*(topWeek>weeklyCap?weeklyCap/Math.max(1,topWeek):1));t.stmUS_Day=Math.min(t.stmGlobal_Day,Math.max(0,Number(t.stmUS_Day||0)));t.stmUS_Week=Math.min(t.stmGlobal_Week,Math.max(0,Number(t.stmUS_Week||0)));});function spread(field,rawField){var rows=list.slice().sort(function(a,b){return Number(b[rawField]||0)-Number(a[rawField]||0)||String(a.id||a.n).localeCompare(String(b.id||b.n));}),previous=Number(rows[0]&&rows[0][field]||0);for(var i=1;i<rows.length;i++){var gap=Math.max(1,Math.floor(Math.sqrt(i))),next=Math.min(Number(rows[i][field]||0),Math.max(0,previous-gap));rows[i][field]=next;previous=next;}}spread('stmGlobal_Day','_absoluteRawDay');spread('stmGlobal_Week','_absoluteRawWeek');list.forEach(function(t){t.stmUS_Day=Math.min(t.stmGlobal_Day,Number(t.stmUS_Day||0));t.stmUS_Week=Math.min(t.stmGlobal_Week,Number(t.stmUS_Week||0));});}
   window.applyAbsoluteMusicCap=apply;var oldRender=window.renderChart;window.renderChart=function(){apply();var r=typeof oldRender==='function'?oldRender.apply(this,arguments):undefined;apply();return r;};var oldAdv=window.advTime;window.advTime=function(){var r=typeof oldAdv==='function'?oldAdv.apply(this,arguments):undefined;apply();return r;};function bind(){var input=document.getElementById('customMarketBase');if(!input||input.dataset.absoluteCapBound)return;input.dataset.absoluteCapBound='1';input.addEventListener('input',function(){var v=Number(input.value);if(!(v>0))return;try{if(typeof ad!=='undefined'&&ad){ad.marketSettings=ad.marketSettings||{};ad.marketSettings.dailyBase=v*10000;ad.customMarketBase=v*10000;}localStorage.setItem('starPro_market_settings_v2',JSON.stringify(Object.assign({},JSON.parse(localStorage.getItem('starPro_market_settings_v2')||'{}'),{dailyBase:v*10000})));}catch(e){}apply();});}setInterval(function(){bind();apply();},700);bind();apply();
 })();
 </script>
@@ -30579,6 +30694,79 @@ window.__stockMarket.uiPool=function(id){var r=poolInvest(id,uiVal(id,"smPo_"));
   var oldRender=window.renderChart;window.renderChart=function(){refresh();var result=typeof oldRender==='function'?oldRender.apply(this,arguments):undefined;refresh();setTimeout(function(){var rows=Array.from(document.querySelectorAll('#mChartContent > div'));if(!rows.length)return;var isBB=typeof curChartPlatform!=='undefined'&&curChartPlatform==='BB',base=typeof curChTime==='undefined'||curChTime==='Week'?'lastW':curChTime==='Day'?'lastD':curChTime==='Year'?'lastY':'lastDecade',field=isBB?(base==='lastW'?'lastB':base==='lastD'?'lastBD':base==='lastY'?'lastBY':'lastBDecade'):base,l=ledger(),period=base==='lastD'?'day:'+dayKey():base==='lastW'?'week:'+weekKey():base==='lastY'?'year:'+yearKey():'decade:'+decadeKey(),metric=l&&(isBB?l.musicUS:l.music)[period]||{},list=songs().slice().sort(function(a,b){return N(metric[String(b.id||b.n)])-N(metric[String(a.id||a.n)]);});rows.forEach(function(row,i){var t=list[i];if(!t)return;var first=row.querySelector('b');if(first)first.textContent='#'+(N(t[field])||i+1)+' '+rankText(t[field+'Move']);});},0);return result;};
   var oldLoad=window.loadGame;window.loadGame=function(){var r=typeof oldLoad==='function'?oldLoad.apply(this,arguments):undefined,done=function(){captureNative();refresh();};return r&&typeof r.then==='function'?r.then(function(v){done();return v;}):(done(),r)};
   captureNative();refresh();setTimeout(menuSetting,1800);
+})();
+</script>
+<style>
+#singleTrendPoster,#billionMilestonePoster{display:none;position:fixed;inset:0;z-index:10040;background:#050609f2;overflow:auto;font-family:Arial,'Microsoft YaHei',sans-serif}
+#singleTrendPoster.open,#billionMilestonePoster.open{display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}
+.stp-shell{width:min(1080px,100%);min-height:min(90vh,760px);background:#050609;color:#fff;border:1px solid #334155;box-shadow:0 18px 60px #0009;display:flex;flex-direction:column;position:relative}
+.stp-cover{height:42vh;min-height:180px;max-height:430px;background:#080a0f center/cover no-repeat}
+.stp-panel{padding:16px 20px 18px;background:#080a0f}
+.stp-title{font-size:clamp(19px,3vw,30px);font-weight:900;color:#fff;text-shadow:-1px -1px #00d9ff,1px 1px #ff38b8,2px 3px 0 #35144f;margin-bottom:5px}
+.stp-meta{font-size:12px;color:#d1d5db;display:flex;gap:12px;flex-wrap:wrap}
+.stp-ranks{margin-top:12px;padding:10px 0;border-top:1px solid #344054;border-bottom:1px solid #344054;min-height:68px;display:flex;align-items:center;gap:8px}
+.stp-rankline{font-size:14px;line-height:1.9;color:#4ade80;font-weight:800;letter-spacing:.7px;overflow-wrap:anywhere;flex:1}
+.stp-btn{border:1px solid #64748b;background:#111827;color:#fff;border-radius:5px;padding:7px 10px;cursor:pointer}
+.stp-stats{font-size:14px;font-weight:900;color:#fff;text-shadow:-1px -1px #00d9ff,1px 1px #ff38b8;margin-top:12px}
+.stp-close{position:absolute;right:10px;top:10px;z-index:2}
+.bmp-shell{width:min(900px,100%);min-height:410px;display:grid;grid-template-columns:34% minmax(0,1fr);background:#f6f3eb;color:#27232d;box-shadow:0 18px 60px #0009;position:relative;font-family:Arial,'Microsoft YaHei',sans-serif}
+.bmp-left{min-height:410px;background:transparent}
+.bmp-info{position:relative;padding:28px 30px 24px;text-align:left;display:flex;flex-direction:column;gap:11px}
+.bmp-date{font-size:12px;color:#888}
+.bmp-title{font-size:clamp(40px,7vw,72px);line-height:.95;font-weight:900;color:#512080;letter-spacing:-2px;text-shadow:0 3px 7px #51208024}
+.bmp-rank{display:flex;align-items:center;gap:9px;font-size:13px;color:#737078}
+.bmp-rank b{background:#512080;color:#fff;padding:6px 9px;font-size:14px}
+.bmp-song{font-size:23px;color:#512080;font-weight:700}
+.bmp-artist{font-size:14px;color:#666}
+.bmp-ordinal{font-size:15px;color:#512080;font-weight:700;margin:3px 0}
+.bmp-line{height:1px;background:#d8d3dd;margin:2px 0}
+.bmp-album{font-size:11px;line-height:1.9;color:#555;padding-right:30px}
+.bmp-arrow{position:absolute;right:24px;bottom:16px;color:#512080;font-size:30px}
+.bmp-youtube{margin-top:10px;border:1px solid #ddd5e4;background:#fff;padding:9px 11px;text-align:left;cursor:pointer}
+@media(max-width:620px){#singleTrendPoster.open,#billionMilestonePoster.open{padding:8px}.stp-shell{min-height:92vh}.stp-panel{padding:12px}.bmp-shell{grid-template-columns:24% minmax(0,1fr);min-height:360px}.bmp-left{min-height:360px}.bmp-info{padding:22px 14px 22px;gap:9px}.bmp-song{font-size:19px}.bmp-ordinal{font-size:13px}}
+</style>
+<script>
+// Single-song chart cards and billion-stream notices. Uses game-owned covers;
+// the milestone card intentionally leaves its left column empty for the game.
+(function installSongChartCards(){
+  if(window.__songChartCardsInstalled)return;window.__songChartCardsInstalled=true;
+  var BILLION=1000000000;
+  function A(v){return Array.isArray(v)?v:[]}function N(v,d){var x=Number(v);return isFinite(x)?x:(d||0)}
+  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function tracks(){return A(window.trackPool).filter(function(t){return t&&t.type==='track';});}
+  function find(id){return tracks().find(function(t){return String(t.id)===String(id);});}
+  function pageSize(){var width=Math.min(1040,Math.max(300,(window.innerWidth||900)-220));return Math.max(5,Math.floor(width/34));}
+  function cover(t){var a=A(window.albs).find(function(x){return x&&((x.id&&t.albumId&&String(x.id)===String(t.albumId))||(x.n&&(x.n===t.albumName||x.n===t.album)));});return (a&&(a.cover||a.coverUrl||a.img||a.image||a.artwork))||(t.cover||t.coverUrl||t.coverImage||t.img||t.avatar||t.albumCover)||(window.ad&&ad.covers&&ad.covers.tracks&&ad.covers.tracks[t.id])||'';}
+  function ensureRoot(id,cls){var x=document.getElementById(id);if(!x){x=document.createElement('div');x.id=id;x.innerHTML='<div class="'+cls+'"></div>';document.body.appendChild(x);}return x;}
+  function close(id){var x=document.getElementById(id);if(x)x.classList.remove('open');}
+  var chartState={track:null,platform:'Spotify Global',period:'weekly',page:0};
+  function historyRows(t,platform){
+    if(chartState.period==='weekly'&&window.__chartSemantics){var key=platform==='Spotify Global'?'spotifyGlobal':platform==='Spotify US'?'spotifyUS':'billboard',state=window.__chartSemantics.ensure(t,key);return A(state&&state.records).map(function(x){return {rank:x.rank,key:x.key};});}
+    var h=A(t.chartHistory);return h.map(function(x){var r;if(chartState.period==='daily')r=platform==='Spotify Global'?x.dailyGlobal:platform==='Spotify US'?x.dailyUS:(x.dailyBillboard!==undefined?x.dailyBillboard:x.billboardDaily);else r=platform==='Spotify Global'?x.global:platform==='Spotify US'?x.us:(x.billboard!==undefined?x.billboard:x.bb);return {rank:r,key:x.key||[x.y,x.m,x.w].join('-')};}).filter(function(x){return x.rank!==undefined&&x.rank!==null;});
+  }
+  function renderTrend(){var t=chartState.track;if(!t)return;var root=ensureRoot('singleTrendPoster','stp-shell'),box=root.firstElementChild,rows=historyRows(t,chartState.platform),size=pageSize(),pages=Math.max(1,Math.ceil(rows.length/size)),start=chartState.page*size,shown=rows.slice(start,start+size),rankSeq=shown.map(function(x){return x.rank==='OUT'?'OUT':String(x.rank);}).join('‑')||'暂无历史排名',charted=rows.filter(function(x){var r=Number(x.rank);return r>=1&&r<=100;}).length,days=rows.filter(function(x){return Number(x.rank)===1;}).length*7,release=[t.releaseYear||t.year||t.t_y,t.releaseMonth||t.month||t.t_m].filter(Boolean).join('-')||'未记录',pagination=rows.length>size?'<button class="stp-btn" onclick="singleTrendPage(-1)" '+(chartState.page<=0?'disabled':'')+'>‹</button>':'',paginationEnd=rows.length>size?'<button class="stp-btn" onclick="singleTrendPage(1)" '+(chartState.page>=pages-1?'disabled':'')+'>›</button>':'';
+    box.innerHTML='<button class="stp-btn stp-close" onclick="closeSingleTrendPoster()">关闭</button><div class="stp-cover" id="stpCover" aria-label="游戏内专辑封面背景"></div><div class="stp-panel"><div class="stp-title">《'+esc(t.n||'未命名歌曲')+'》</div><div class="stp-meta"><span>发行日期 '+esc(release)+'</span><span>'+esc(chartState.platform)+' '+(chartState.period==='daily'?'日榜':'周榜')+'</span><span>累计在榜 '+(charted*7)+' 天</span></div><div class="stp-ranks">'+pagination+'<div class="stp-rankline">'+esc(rankSeq)+'</div>'+paginationEnd+'</div><div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;">'+['Spotify Global','Spotify US','Billboard Hot 100'].map(function(p){return '<button class="stp-btn" onclick="openSingleTrendPoster(\''+esc(t.id)+'\',\''+p+'\')">'+(p===chartState.platform?'● ':'')+p+'</button>';}).join('')+'<button class="stp-btn" onclick="singleTrendPeriod(\'daily\')">日榜</button><button class="stp-btn" onclick="singleTrendPeriod(\'weekly\')">周榜</button></div><div class="stp-stats">总流媒: '+N(t.stmGlobal).toLocaleString()+'　日增: '+N(t.stmGlobal_Day).toLocaleString()+'　日冠数: '+days+'</div></div>';
+    root.classList.add('open');var c=document.getElementById('stpCover'),art=cover(t);if(c&&art)c.style.backgroundImage='url("'+String(art).replace(/["\\]/g,'')+'")';
+  }
+  window.openSingleTrendPoster=function(id,platform,period){var t=find(id);if(!t)return;chartState.track=t;if(platform)chartState.platform=platform;if(period)chartState.period=period;chartState.page=0;renderTrend();};window.singleTrendPeriod=function(period){if(period==='daily'||period==='weekly'){chartState.period=period;chartState.page=0;renderTrend();}};
+  window.singleTrendPage=function(delta){if(!chartState.track)return;var pages=Math.max(1,Math.ceil(historyRows(chartState.track,chartState.platform).length/pageSize()));chartState.page=Math.max(0,Math.min(pages-1,chartState.page+Number(delta||0)));renderTrend();};
+  window.closeSingleTrendPoster=function(){close('singleTrendPoster');};window.closeBillionMilestonePoster=function(){close('billionMilestonePoster');};window.closeSingleCard=function(){close('singleTrendPoster');close('billionMilestonePoster');};window.closeSingleTrendPoster=window.closeSingleTrendPoster;
+  function artistRank(t){var r=N(t.lastB,0)||N(t.lastW,0);return r>0&&r<=100?r:0;}
+  function openMilestone(t,billions){var root=ensureRoot('billionMilestonePoster','bmp-shell'),box=root.firstElementChild,artist=t.artist||'未知艺人',rank=artistRank(t)||1,album=t.albumName||t.album||'未注明',release=[t.releaseYear||t.year||t.t_y,t.releaseMonth||t.month||t.t_m].filter(Boolean).join('-')||'—',genre=Array.isArray(t.gnr)?t.gnr.join(' / '):(t.gnr||'—'),songNo=1,albs=A(window.albs),a=albs.find(function(x){return x&&(x.id&&t.albumId&&String(x.id)===String(t.albumId)||x.n===album);});if(a&&Array.isArray(a.s)){var i=a.s.findIndex(function(s){return String(s.id)===String(t.id)||s.n===t.n;});if(i>=0)songNo=i+1;}var peers=tracks().filter(function(x){return String(x.artist)===String(artist);}),ordinal=N(t.billionOrdinal,peers.filter(function(x){return A(x.billionMilestones).length>0;}).length||1);
+    var now=typeof time!=='undefined'&&time?time:{y:2026,m:1,d:1},date=new Date(N(now.y,2026),Math.max(0,N(now.m,1)-1),N(now.d,1)),dateText=date.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}),feat=t.ff||t.feat||t.collaborators||'',artistLine=artist+(feat?(Array.isArray(feat)?' feat. '+feat.join(', '):' feat. '+feat):'');
+    box.innerHTML='<div class="bmp-left" data-album-cover-host="true"></div><div class="bmp-info"><button class="stp-btn stp-close" onclick="closeBillionMilestonePoster()">×</button><div class="bmp-date">'+esc(dateText)+'</div><div class="bmp-title">'+esc(billions)+' BILLION</div><div class="bmp-rank"><b>#'+rank+'</b><span>on '+esc(artist)+'&#39;s Top Songs</span></div><div class="bmp-song">'+esc(t.n||'Untitled')+'</div><div class="bmp-artist">'+esc(artistLine)+'</div><div class="bmp-ordinal">这是该歌手第'+ordinal+'首达成十亿流媒的成就歌曲</div><div class="bmp-line"></div><div class="bmp-album">Album: '+esc(album)+'<br>Release Date: '+esc(release)+'<br>Genre: '+esc(genre)+'<br>Score: '+esc(N(t.Spub,0).toFixed?N(t.Spub,0).toFixed(1):t.Spub||'—')+'<br>Track: '+songNo+'</div><div class="bmp-arrow">↗</div></div>';
+    root.classList.add('open');
+  }
+  window.openBillionMilestonePoster=function(id,b){var t=find(id);if(t)openMilestone(t,N(b,Math.floor(N(t.stmGlobal)/BILLION)));};
+  function postMilestone(t,b){t.billionMilestones=A(t.billionMilestones);if(t.billionMilestones.indexOf(b)>=0)return;if(!N(t.billionOrdinal,0)){var peers=tracks().filter(function(x){return String(x.artist)===String(t.artist)&&A(x.billionMilestones).length>0;});t.billionOrdinal=peers.length+1;}t.billionMilestones.push(b);var title='🎉 '+b+' BILLION · '+(t.n||'Untitled'),content='《'+(t.n||'Untitled')+'》累计流媒突破 '+b+'0 亿，成为 '+(t.artist||'艺人')+' 的里程碑歌曲。';if(typeof posts!=='undefined'&&posts&&posts.mom)posts.mom.unshift({t:title,c:content,trackId:t.id,billionMilestone:b});if(typeof saveGameImmediate==='function')saveGameImmediate();}
+  function checkMilestones(){tracks().forEach(function(t){var current=Math.floor(Math.max(0,N(t.stmGlobal))/BILLION);if(t._billionObserved===undefined){t._billionObserved=current;return;}if(current>t._billionObserved){for(var b=t._billionObserved+1;b<=current;b++)postMilestone(t,b);t._billionObserved=current;}});}
+  function publishChartPost(){if(typeof ad==='undefined'||!ad||typeof posts==='undefined'||!posts||!Array.isArray(posts.mom))return;var now=typeof time!=='undefined'&&time?time:{},stamp=[N(now.y),N(now.m),N(now.w)].join('_');if(ad._chartSocialPostWeek===stamp)return;var t=tracks().filter(function(x){return A(x.chartHistory).length>0;}).sort(function(a,b){return N(a.lastW,999)-N(b.lastW,999);})[0];if(!t)return;ad._chartSocialPostWeek=stamp;posts.mom.unshift({t:'📈 [榜单走势] '+(t.artist||'艺人')+' · 《'+(t.n||'未命名歌曲')+'》',c:'本周榜单位置 '+(N(t.lastW,999)<=100?'#'+t.lastW:'榜外')+'，点击查看完整历史走势。',trackId:t.id,chartVisualization:true});}
+  tracks().forEach(function(t){if(t._billionObserved===undefined)t._billionObserved=Math.floor(Math.max(0,N(t.stmGlobal))/BILLION);});
+  var baseAdvance=window.advTime;window.advTime=function(){var r=typeof baseAdvance==='function'?baseAdvance.apply(this,arguments):undefined;checkMilestones();publishChartPost();return r;};
+  var baseStats=window.viewSongStats;window.viewSongStats=function(){var r=typeof baseStats==='function'?baseStats.apply(this,arguments):undefined,id=arguments[0],t=find(id),box=document.getElementById('mGameInputDesc');if(t&&box&&!box.querySelector('[data-single-trend-entry]')){var b=document.createElement('button');b.dataset.singleTrendEntry='1';b.textContent='📈 单曲榜单走势卡';b.onclick=function(){window.openSingleTrendPoster(t.id,'Spotify Global');};var buttons=box.querySelectorAll('button');if(buttons.length)buttons[0].parentNode.insertBefore(b,buttons[0].nextSibling);else box.appendChild(b);}return r;};
+  var baseYouTube=window.openYouTube;window.openYouTube=function(){var r=typeof baseYouTube==='function'?baseYouTube.apply(this,arguments):undefined;setTimeout(function(){var box=document.getElementById('mInfoContent');if(!box||box.querySelector('[data-chart-card-youtube]'))return;var milestones=tracks().filter(function(t){return A(t.billionMilestones).length;}).sort(function(a,b){return N(b.stmGlobal)-N(a.stmGlobal);}).slice(0,5),chartSongs=tracks().filter(function(t){return A(t.chartHistory).length;}).sort(function(a,b){return N(b.stmGlobal)-N(a.stmGlobal);}).slice(0,5);if(!milestones.length&&!chartSongs.length)return;var card=document.createElement('div');card.dataset.chartCardYoutube='1';card.className='card';card.style.cssText='margin-top:10px;background:#faf7f0;border-color:#d8cbe5;color:#33243f;';card.innerHTML=(milestones.length?'<b>流媒体里程碑官宣</b>'+milestones.map(function(t){var b=Math.max.apply(null,A(t.billionMilestones));return '<button class="bmp-youtube" onclick="openBillionMilestonePoster(\''+esc(t.id)+'\','+b+')">'+esc(t.artist)+' · '+esc(t.n)+' · '+b+' BILLION</button>';}).join(''):'')+(chartSongs.length?'<b style="display:block;margin-top:9px;">榜单走势</b>'+chartSongs.map(function(t){return '<button class="bmp-youtube" onclick="openSingleTrendPoster(\''+esc(t.id)+'\',\'Spotify Global\')">'+esc(t.artist)+' · '+esc(t.n)+' · 查看榜单走势</button>';}).join(''):'');box.appendChild(card);},0);return r;};
+  var baseSocialRender=window.renderMyPosts;window.renderMyPosts=function(){var r=typeof baseSocialRender==='function'?baseSocialRender.apply(this,arguments):undefined,list=document.getElementById('mTextList'),rows=typeof posts!=='undefined'&&posts&&posts[curSocialPlatform]||[];if(list){rows.forEach(function(p,i){if(!p||!p.trackId||(!p.billionMilestone&&!p.chartVisualization))return;var card=list.children[i];if(!card||card.querySelector('[data-chart-social]'))return;var b=document.createElement('button');b.dataset.chartSocial='1';b.className='sec inline';b.style.cssText='margin-top:6px;background:#512080;color:#fff;';b.textContent=p.billionMilestone?'打开 '+p.billionMilestone+' BILLION 官宣卡':'打开单曲榜单走势卡';b.onclick=function(ev){ev.stopPropagation();if(p.billionMilestone)window.openBillionMilestonePoster(p.trackId,p.billionMilestone);else window.openSingleTrendPoster(p.trackId,'Spotify Global');};card.appendChild(b);});}return r;};
+  window.checkBillionStreamMilestones=checkMilestones;
 })();
 </script>
 </html>
